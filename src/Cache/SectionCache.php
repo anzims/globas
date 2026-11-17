@@ -49,6 +49,18 @@ final class SectionCache
         return is_array($value) ? $value : [];
     }
 
+    /**
+     * Положить готовые данные в кэш без HTTP: прогрев и обновление после заказа.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    public function put(SectionRequest $request, array $data): void
+    {
+        $ttl = $this->ttlFor($request);
+
+        $this->cache->put($this->keys->section($request), $data, $ttl[1]);
+    }
+
     public function forget(SectionRequest $request): void
     {
         $this->cache->forget($this->keys->section($request));

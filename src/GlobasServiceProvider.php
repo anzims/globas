@@ -12,6 +12,7 @@ use Anzims\Globas\Client\HttpClientSettings;
 use Anzims\Globas\Client\HttpGlobasClient;
 use Anzims\Globas\Client\RequestThrottle;
 use Anzims\Globas\Console\FixturesCommand;
+use Anzims\Globas\Console\WarmCommand;
 use Anzims\Globas\Contracts\AccessTokenProvider;
 use Anzims\Globas\Contracts\CompanyNameNormalizer;
 use Anzims\Globas\Contracts\GlobasClient;
@@ -82,6 +83,7 @@ final class GlobasServiceProvider extends ServiceProvider
 
         $this->commands([
             FixturesCommand::class,
+            WarmCommand::class,
         ]);
     }
 
@@ -182,6 +184,7 @@ final class GlobasServiceProvider extends ServiceProvider
         $this->app->singleton(GlobasManager::class, fn (): GlobasManager => new GlobasManager(
             client: $this->app->make(GlobasClient::class),
             resolver: $this->app->make(CompanyResolver::class),
+            cache: $this->app->make(SectionCache::class),
         ));
     }
 

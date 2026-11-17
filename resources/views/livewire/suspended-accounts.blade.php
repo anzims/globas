@@ -1,16 +1,20 @@
 @php($title = 'Приостановления по счетам')
 <div>
     @if ($state === 'disabled')
-        {-- Блок выключен в config('globas.blocks.enabled'). --}
+        {{-- Блок выключен в config('globas.blocks.enabled'). --}}
     @elseif ($state === 'ready' && $this->suspendedAccounts)
-        <x-globas::suspended-accounts :section="$this->suspendedAccounts" />
+        <x-globas::suspended-accounts
+            :section="$this->suspendedAccounts"
+            :can-refresh="$this->canRefresh()"
+            :refresh-queued="$refreshQueued"
+        />
     @elseif ($state === 'error')
         <x-sat::card :title="$title">
             <x-sat::empty-state compact icon="alert" color="red" title="Не удалось загрузить" :description="$error" />
         </x-sat::card>
     @elseif ($state === 'empty')
         <x-sat::card :title="$title">
-            <p class="text-ui-sm text-ui-muted">{ $error ?? 'Сведений нет' }</p>
+            <p class="text-ui-sm text-ui-muted">{{ $error ?? 'Сведений нет' }}</p>
         </x-sat::card>
     @else
         <x-sat::card :title="$title">

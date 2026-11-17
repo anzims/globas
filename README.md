@@ -109,6 +109,25 @@ php artisan globas:fixtures --inn=7700000000 --out=tests/Fixtures
 </x-globas::board>
 ```
 
+## Заказы и прогрев
+
+Блок приостановлений по счетам умеет заказывать справку: `manual` (по умолчанию, только
+кнопка), `auto` (job ставится при открытии), `never` (только чтение кэша). Режим
+переопределяется на инстансе:
+
+```blade
+<livewire:globas.suspended-accounts :inn="$inn" order-mode="auto" />
+```
+
+Заказ выполняет `RefreshArrestsJob` в очереди: `WithoutOverlapping`, кулдаун из
+`blocks.suspended_accounts.order_cooldown`, опрос статуса — отложенным повтором, без `sleep()`.
+
+Прогрев на компанию (один job, только недостающие секции):
+
+```bash
+php artisan globas:warm --inn=7700000000 --sections=basic_information,balance
+```
+
 ## Стили
 
 ```css

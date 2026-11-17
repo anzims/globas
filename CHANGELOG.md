@@ -28,4 +28,11 @@
 - Диагностические блоки выключаются через `config('globas.blocks.enabled')`; `subscription`
   по умолчанию выключена, чтобы не тратить `objectsRemaining`.
 - Расчёты отчётности (коды 2110/2400/1150, ранги млн/млрд) — в `Support\Metrics` и `Support\RankedNumber`.
+- Заказ справки о приостановлении счетов: `order_mode` блока (`manual` по умолчанию, `auto`, `never`)
+  с оверрайдом на инстансе; примитивы `createArrestsOrder`, `orders`, `orderStatus`;
+  400 `commentRu` возвращается как `ArrestsOrderResult`, а не исключение.
+- `RefreshArrestsJob`: очередь, `WithoutOverlapping` на компанию, кулдаун из конфига,
+  опрос статуса отложенным повтором — без `sleep()` в веб-запросе.
+- `WarmCompanyDataJob` и `globas:warm`: греют только запрошенные секции, пропускают
+  уже закэшированные, один job на компанию.
 - Тесты Pest + Testbench на фикстурах (`Http::fake`), PHPStan level 6, Pint.

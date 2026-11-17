@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Anzims\Globas;
 
+use Anzims\Globas\Cache\SectionCache;
 use Anzims\Globas\Contracts\GlobasClient;
 use Anzims\Globas\Data\Activities;
 use Anzims\Globas\Data\Addresses;
 use Anzims\Globas\Data\Arbitrage;
+use Anzims\Globas\Data\ArrestsOrderResult;
 use Anzims\Globas\Data\BalanceSheets;
 use Anzims\Globas\Data\BasicInformation;
 use Anzims\Globas\Data\CapitalHistory;
@@ -18,15 +20,19 @@ use Anzims\Globas\Data\Founders;
 use Anzims\Globas\Data\Leasing;
 use Anzims\Globas\Data\LeasingFullText;
 use Anzims\Globas\Data\Management;
+use Anzims\Globas\Data\OrderInfo;
 use Anzims\Globas\Data\RecommendedLists;
 use Anzims\Globas\Data\SectionRequest;
 use Anzims\Globas\Data\SubscriptionInfo;
 use Anzims\Globas\Data\SuspendedAccounts;
 use Anzims\Globas\Enums\Country;
 use Anzims\Globas\Enums\Endpoint;
+use Anzims\Globas\Enums\OrderPeriod;
+use Anzims\Globas\Enums\OrderStatus;
 use Anzims\Globas\Enums\RegistrationNumberType;
 use Anzims\Globas\Enums\SectionKey;
 use Anzims\Globas\Sections\CompanyResolver;
+use Anzims\Globas\Support\Values;
 
 /**
  * Фасад данных: ИНН → DTO секции. Каждый метод самостоятелен — «только ССЧ»
@@ -37,6 +43,7 @@ final class GlobasManager
     public function __construct(
         private readonly GlobasClient $client,
         private readonly CompanyResolver $resolver,
+        private readonly SectionCache $cache,
     ) {}
 
     public function company(
@@ -196,6 +203,98 @@ final class GlobasManager
         ));
 
         return SubscriptionInfo::fromArray($data);
+    }
+
+    /**
+     * Заказ справки о приостановлении счетов. Не идемпотентен и стоит денег,
+     * поэтому только примитив: политику решает блок или приложение.
+     */
+    public function createArrestsOrder(
+        string $number,
+        RegistrationNumberType $type = RegistrationNumberType::Tax,
+    ): ?ArrestsOrderResult {
+        $lookup = $this->resolver->resolve($number, $type);
+
+        if (! $lookup->isFound() || $lookup->company === null) {
+            return null;
+        }
+
+        $data = $this->client->raw(
+            Endpoint::PutArrestsOfAccounts,
+            $this->body(['companyId' => $lookup->company->companyId]),
+        );
+
+        return ArrestsOrderResult::fromArray($data);
+    }
+
+    /**
+     * @return list<OrderInfo>
+     */
+    public function orders(OrderPeriod $period = OrderPeriod::Day): array
+    {
+        [$from, $to] = $period->range();
+
+        $data = $this->client->raw(Endpoint::OrderList, [
+            'startDate' => $from->toIso8601String(),
+            'endDate' => $to->toIso8601String(),
+        ]);
+
+        $orders = [];
+
+        foreach (Values::rows($data['orderList'] ?? $data) as $row) {
+            $orders[] = OrderInfo::fromArray($row);
+        }
+
+        return $orders;
+    }
+
+    public function orderStatus(string $orderGuid): OrderStatus
+    {
+        foreach ($this->orders() as $order) {
+            if ($order->orderGuid === $orderGuid) {
+                return $order->status;
+            }
+        }
+
+        return OrderStatus::Unknown;
+    }
+
+    /**
+     * Обновлённые решения о приостановлении счетов: мимо кэша, с записью в него.
+     */
+    public function refreshSuspendedAccounts(
+        string $number,
+        RegistrationNumberType $type = RegistrationNumberType::Tax,
+    ): ?SuspendedAccounts {
+        $lookup = $this->resolver->resolve($number, $type);
+
+        if (! $lookup->isFound() || $lookup->company === null) {
+            return null;
+        }
+
+        $request = new SectionRequest(
+            section: SectionKey::SuspendedAccounts,
+            endpoint: Endpoint::DecisionsAboutSuspendedBankAccounts,
+            companyId: $lookup->company->companyId,
+        );
+
+        $data = $this->client->raw($request->endpoint, $this->body(['companyId' => $request->companyId]));
+
+        $this->cache->put($request, $data);
+
+        return SuspendedAccounts::fromArray($data);
+    }
+
+    /**
+     * @param  array<string, mixed>  $extra
+     * @return array<string, mixed>
+     */
+    private function body(array $extra = []): array
+    {
+        return array_merge([
+            'language' => (string) config('globas.defaults.language', 'Russian'),
+            'country' => (string) config('globas.defaults.country', 'Russia'),
+        ], $extra);
     }
 
     /**

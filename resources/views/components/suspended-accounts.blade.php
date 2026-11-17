@@ -1,4 +1,9 @@
-@props(['section', 'title' => 'Приостановления по счетам'])
+@props([
+    'section',
+    'title' => 'Приостановления по счетам',
+    'canRefresh' => false,
+    'refreshQueued' => false,
+])
 
 <x-sat::card :title="$title">
     @if ($section->isEmpty())
@@ -25,6 +30,18 @@
                 <p class="text-ui-xs text-ui-muted">
                     Данные обновлены {{ \Anzims\Globas\Support\Format::date($section->lastUpdateDate) }}
                 </p>
+            @endif
+        </div>
+    @endif
+
+    @if ($canRefresh)
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+            <x-sat::button type="button" size="sm" variant="outline" wire:click="refresh">
+                Обновить справку
+            </x-sat::button>
+
+            @if ($refreshQueued)
+                <span class="text-ui-xs text-ui-muted">Обновление поставлено в очередь</span>
             @endif
         </div>
     @endif
