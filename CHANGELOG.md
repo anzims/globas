@@ -18,4 +18,8 @@
 - DTO шести секций: basic information, адреса, деятельность, руководство, ССЧ, уставный капитал.
 - `GlobasManager` — фасад данных; `Support\LegalForms` с бесплатным набором правил ОПФ,
   расширением из конфига и контрактом `LegalFormProvider`.
+- Livewire-блоки `company-card`, `management`, `employees` на трейте `LoadsSection`:
+  cache-first в `mount()`, скелетон и `wire:init="load"`, DTO в `#[Computed]` (в snapshot только скаляры).
+- Презентационные Blade-компоненты `<x-globas::…>` по DTO и `<x-globas::board>` — раскладка без загрузки.
+- Команда `globas:fixtures` — снимает ответы API в `tests/Fixtures` (запускает человек).
 - Тесты Pest + Testbench на фикстурах (`Http::fake`), PHPStan level 6, Pint.

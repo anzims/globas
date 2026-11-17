@@ -11,10 +11,14 @@ use Anzims\Globas\Client\CachedAccessTokenProvider;
 use Anzims\Globas\Client\HttpClientSettings;
 use Anzims\Globas\Client\HttpGlobasClient;
 use Anzims\Globas\Client\RequestThrottle;
+use Anzims\Globas\Console\FixturesCommand;
 use Anzims\Globas\Contracts\AccessTokenProvider;
 use Anzims\Globas\Contracts\CompanyNameNormalizer;
 use Anzims\Globas\Contracts\GlobasClient;
 use Anzims\Globas\Contracts\LegalFormProvider;
+use Anzims\Globas\Livewire\CompanyCardBlock;
+use Anzims\Globas\Livewire\EmployeesBlock;
+use Anzims\Globas\Livewire\ManagementBlock;
 use Anzims\Globas\Sections\CompanyResolver;
 use Anzims\Globas\Support\LegalForms;
 use Anzims\Globas\Support\LegalFormsNormalizer;
@@ -25,6 +29,7 @@ use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Http\Client\Factory as HttpClientFactory;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -40,11 +45,28 @@ use Psr\Log\LoggerInterface;
  */
 final class GlobasServiceProvider extends ServiceProvider
 {
+    /**
+     * Livewire-блоки пакета: имя компонента => класс.
+     *
+     * Регистрация поимённая, чтобы имя не зависело от структуры каталогов.
+     *
+     * @var array<string, class-string>
+     */
+    private const LIVEWIRE_COMPONENTS = [
+        'globas.company-card' => CompanyCardBlock::class,
+        'globas.management' => ManagementBlock::class,
+        'globas.employees' => EmployeesBlock::class,
+    ];
+
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/globas.php', 'globas');
 
         $this->registerBindings();
+
+        $this->commands([
+            FixturesCommand::class,
+        ]);
     }
 
     public function boot(): void
@@ -55,6 +77,8 @@ final class GlobasServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'globas');
 
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', $prefix);
+
+        $this->registerLivewireComponents();
 
         if ($this->app->runningInConsole()) {
             $this->publishes([
@@ -143,6 +167,13 @@ final class GlobasServiceProvider extends ServiceProvider
             client: $this->app->make(GlobasClient::class),
             resolver: $this->app->make(CompanyResolver::class),
         ));
+    }
+
+    private function registerLivewireComponents(): void
+    {
+        foreach (self::LIVEWIRE_COMPONENTS as $name => $class) {
+            Livewire::component($name, $class);
+        }
     }
 
     private function defaultLanguage(): string

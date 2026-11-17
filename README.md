@@ -83,6 +83,14 @@ $name = app(LegalForms::class)->normalize('Общество с ограниче�
 Свои правила добавляются в `config('globas.legal_forms.extra')`, справочник из БД —
 через контракт `LegalFormProvider`.
 
+## Фикстуры для тестов
+
+Форму ответов API можно снять один раз боевым ключом и использовать в тестах:
+
+```bash
+php artisan globas:fixtures --inn=7700000000 --out=tests/Fixtures
+```
+
 ## Стили
 
 ```css

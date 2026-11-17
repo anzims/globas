@@ -84,6 +84,27 @@ final class CompanyResolver
     }
 
     /**
+     * Компания только из кэша: без HTTP. Для mount() у блоков — если записи нет,
+     * блок рисует скелетон и грузится через wire:init.
+     */
+    public function peek(
+        string $number,
+        RegistrationNumberType $type = RegistrationNumberType::Tax,
+        Country $country = Country::Russia,
+        ?string $language = null,
+    ): ?CompanyIdentity {
+        $cached = $this->cache->get($this->keys->company($country, $type, $number, $language ?? $this->language));
+
+        if (! is_array($cached) || ($cached['status'] ?? null) !== 'found') {
+            return null;
+        }
+
+        $data = $cached['data'] ?? null;
+
+        return is_array($data) ? CompanyIdentity::fromArray($data) : null;
+    }
+
+    /**
      * @param  array<string, mixed>  $cached
      */
     private function fromCache(array $cached): CompanyLookupResult
