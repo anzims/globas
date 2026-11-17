@@ -8,24 +8,14 @@ use Anzims\Globas\Data\BasicInformation;
 use Anzims\Globas\Data\CompanyIdentity;
 use Anzims\Globas\Enums\Endpoint;
 use Anzims\Globas\Enums\SectionKey;
-use Anzims\Globas\Livewire\Concerns\LoadsSection;
 use Anzims\Globas\Sections\CompanyResolver;
-use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Computed;
-use Livewire\Component;
 
 /**
  * Карточка компании: поиск + реквизиты. Грузится независимо от остальных блоков.
  */
-final class CompanyCardBlock extends Component
+final class CompanyCardBlock extends SectionBlock
 {
-    use LoadsSection;
-
-    public function mount(string $inn, ?string $numberType = null): void
-    {
-        $this->bootSection($inn, $numberType);
-    }
-
     protected function sectionKey(): SectionKey
     {
         return SectionKey::BasicInformation;
@@ -50,11 +40,13 @@ final class CompanyCardBlock extends Component
         return $data === null ? null : BasicInformation::fromArray($data);
     }
 
-    public function render(): View
+    protected function blockKey(): string
     {
-        /** @var view-string $view */
-        $view = 'globas::livewire.company-card';
+        return 'company_card';
+    }
 
-        return view($view);
+    protected function view(): string
+    {
+        return 'globas::livewire.company-card';
     }
 }

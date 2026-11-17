@@ -41,11 +41,17 @@ final class HttpGlobasClient implements GlobasClient
 
     public function section(SectionRequest $request): array
     {
-        $body = array_merge([
-            'companyId' => $request->companyId,
+        $base = [
             'language' => $request->language ?? $this->language,
             'country' => $this->country,
-        ], $request->body);
+        ];
+
+        // Служебные секции (подписка) — без компании.
+        if ($request->companyId !== '') {
+            $base['companyId'] = $request->companyId;
+        }
+
+        $body = array_merge($base, $request->body);
 
         return $this->send($request->endpoint, $body);
     }

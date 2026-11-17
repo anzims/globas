@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Anzims\Globas\Data;
+
+use Anzims\Globas\Support\Values;
+
+final readonly class Arbitrage
+{
+    /**
+     * @param  list<ArbitrageRow>  $items
+     */
+    public function __construct(public array $items = []) {}
+
+    /**
+     * @param  array<string, mixed>  $data
+     */
+    public static function fromArray(array $data): self
+    {
+        $items = [];
+
+        foreach (Values::rows($data['arbitrationStatistics'] ?? null) as $row) {
+            $items[] = ArbitrageRow::fromArray($row);
+        }
+
+        return new self($items);
+    }
+
+    /**
+     * Сводка по делам, где компания — ответчик.
+     *
+     * @return array{count: int, sum: float}
+     */
+    public function asDefendant(): array
+    {
+        $count = 0;
+        $sum = 0.0;
+
+        foreach ($this->items as $row) {
+            if ($row->side === 'В качестве ответчика') {
+                $count += $row->count ?? 0;
+                $sum += $row->sum ?? 0.0;
+            }
+        }
+
+        return ['count' => $count, 'sum' => $sum];
+    }
+
+    /**
+     * @return array{count: int, sum: float}
+     */
+    public function bankruptcy(): array
+    {
+        $count = 0;
+        $sum = 0.0;
+
+        foreach ($this->items as $row) {
+            if ($row->caseType === 'О несостоятельности (банкротстве) организаций и граждан') {
+                $count += $row->count ?? 0;
+                $sum += $row->sum ?? 0.0;
+            }
+        }
+
+        return ['count' => $count, 'sum' => $sum];
+    }
+
+    public function isEmpty(): bool
+    {
+        return $this->items === [];
+    }
+}

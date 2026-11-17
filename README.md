@@ -91,6 +91,24 @@ $name = app(LegalForms::class)->normalize('Общество с ограниче�
 php artisan globas:fixtures --inn=7700000000 --out=tests/Fixtures
 ```
 
+## Блоки
+
+Все блоки включаются и выключаются в `config('globas.blocks.enabled')`. Диагностическая
+`subscription` выключена по умолчанию: её запросы тратят `objectsRemaining` подписки.
+
+```blade
+<x-globas::board>
+    <livewire:globas.company-card :inn="$inn" />
+    <livewire:globas.founders :inn="$inn" />
+    <livewire:globas.balance :inn="$inn" />
+    <livewire:globas.arbitrage :inn="$inn" />
+    <livewire:globas.recommended-lists :inn="$inn" />
+    <livewire:globas.lizing :inn="$inn" />
+    <livewire:globas.criteria-report :inn="$inn" />
+    <livewire:globas.suspended-accounts :inn="$inn" />
+</x-globas::board>
+```
+
 ## Стили
 
 ```css

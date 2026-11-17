@@ -7,20 +7,10 @@ namespace Anzims\Globas\Livewire;
 use Anzims\Globas\Data\Management;
 use Anzims\Globas\Enums\Endpoint;
 use Anzims\Globas\Enums\SectionKey;
-use Anzims\Globas\Livewire\Concerns\LoadsSection;
-use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Computed;
-use Livewire\Component;
 
-final class ManagementBlock extends Component
+final class ManagementBlock extends SectionBlock
 {
-    use LoadsSection;
-
-    public function mount(string $inn, ?string $numberType = null): void
-    {
-        $this->bootSection($inn, $numberType);
-    }
-
     protected function sectionKey(): SectionKey
     {
         return SectionKey::Management;
@@ -39,11 +29,13 @@ final class ManagementBlock extends Component
         return $data === null ? null : Management::fromArray($data);
     }
 
-    public function render(): View
+    protected function blockKey(): string
     {
-        /** @var view-string $view */
-        $view = 'globas::livewire.management';
+        return 'management';
+    }
 
-        return view($view);
+    protected function view(): string
+    {
+        return 'globas::livewire.management';
     }
 }

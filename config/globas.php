@@ -122,6 +122,22 @@ return [
     */
 
     'blocks' => [
+        // Диагностические блоки выключены: их запросы тратят objectsRemaining
+        // подписки, но не показывают данные компании.
+        'enabled' => [
+            'company_card' => true,
+            'management' => true,
+            'employees' => true,
+            'founders' => true,
+            'balance' => true,
+            'arbitrage' => true,
+            'recommended_lists' => true,
+            'lizing' => true,
+            'criteria_report' => true,
+            'suspended_accounts' => true,
+            'subscription' => env('GLOBAS_BLOCK_SUBSCRIPTION', false),
+        ],
+
         'suspended_accounts' => [
             'order_mode' => env('GLOBAS_ORDER_MODE', 'manual'),
             'order_cooldown' => 300,

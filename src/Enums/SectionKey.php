@@ -20,6 +20,7 @@ enum SectionKey: string
     case Arbitrage = 'arbitrage';
     case RecommendedLists = 'recommended_lists';
     case Leasing = 'leasing';
+    case LeasingFullText = 'leasing_fulltext';
     case SuspendedAccounts = 'suspended_accounts';
     case CriteriaReport = 'criteria_report';
     case Subscription = 'subscription';
@@ -32,7 +33,7 @@ enum SectionKey: string
         return match ($this) {
             self::BalanceSheets => 'balance',
             self::CriteriaReport => 'criteria_report',
-            self::Leasing => 'lease_fulltext',
+            self::LeasingFullText => 'lease_fulltext',
             default => 'section',
         };
     }

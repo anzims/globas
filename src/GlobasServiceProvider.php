@@ -16,9 +16,17 @@ use Anzims\Globas\Contracts\AccessTokenProvider;
 use Anzims\Globas\Contracts\CompanyNameNormalizer;
 use Anzims\Globas\Contracts\GlobasClient;
 use Anzims\Globas\Contracts\LegalFormProvider;
+use Anzims\Globas\Livewire\ArbitrageBlock;
+use Anzims\Globas\Livewire\BalanceBlock;
 use Anzims\Globas\Livewire\CompanyCardBlock;
+use Anzims\Globas\Livewire\CriteriaReportBlock;
 use Anzims\Globas\Livewire\EmployeesBlock;
+use Anzims\Globas\Livewire\FoundersBlock;
+use Anzims\Globas\Livewire\LeasingBlock;
 use Anzims\Globas\Livewire\ManagementBlock;
+use Anzims\Globas\Livewire\RecommendedListsBlock;
+use Anzims\Globas\Livewire\SubscriptionBlock;
+use Anzims\Globas\Livewire\SuspendedAccountsBlock;
 use Anzims\Globas\Sections\CompanyResolver;
 use Anzims\Globas\Support\LegalForms;
 use Anzims\Globas\Support\LegalFormsNormalizer;
@@ -56,6 +64,14 @@ final class GlobasServiceProvider extends ServiceProvider
         'globas.company-card' => CompanyCardBlock::class,
         'globas.management' => ManagementBlock::class,
         'globas.employees' => EmployeesBlock::class,
+        'globas.founders' => FoundersBlock::class,
+        'globas.balance' => BalanceBlock::class,
+        'globas.arbitrage' => ArbitrageBlock::class,
+        'globas.recommended-lists' => RecommendedListsBlock::class,
+        'globas.lizing' => LeasingBlock::class,
+        'globas.criteria-report' => CriteriaReportBlock::class,
+        'globas.suspended-accounts' => SuspendedAccountsBlock::class,
+        'globas.subscription' => SubscriptionBlock::class,
     ];
 
     public function register(): void
