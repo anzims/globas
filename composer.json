@@ -1,0 +1,72 @@
+{
+    "$schema": "https://getcomposer.org/schema.json",
+    "name": "anzims/globas",
+    "description": "Globas (Credinform) API client for Laravel 13 and Livewire 4: typed client, section cache, DTOs and presentation components.",
+    "keywords": [
+        "laravel",
+        "livewire",
+        "credinform",
+        "globas",
+        "company",
+        "counterparty"
+    ],
+    "license": "MIT",
+    "type": "library",
+    "version": "0.1.0",
+    "require": {
+        "php": "^8.3",
+        "anzims/satura": "^0.1",
+        "illuminate/cache": "^13.0",
+        "illuminate/console": "^13.0",
+        "illuminate/http": "^13.0",
+        "illuminate/support": "^13.0",
+        "illuminate/view": "^13.0",
+        "livewire/livewire": "^4.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.0",
+        "laravel/pint": "^1.27",
+        "orchestra/testbench": "^11.0",
+        "pestphp/pest": "^4.0",
+        "pestphp/pest-plugin-laravel": "^4.0"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../satura",
+            "options": {
+                "symlink": true
+            }
+        }
+    ],
+    "autoload": {
+        "psr-4": {
+            "Anzims\\Globas\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Anzims\\Globas\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Anzims\\Globas\\GlobasServiceProvider"
+            ]
+        }
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "scripts": {
+        "test": "pest",
+        "lint": "pint --test",
+        "lint:fix": "pint"
+    }
+}
