@@ -8,3 +8,7 @@ parameters:
         - tests
     excludePaths:
         - vendor
+    ignoreErrors:
+        # Pest строит API динамически; статический анализ его не видит.
+        - '#Call to an undefined method Pest\\PendingCalls\\TestCall::#'
+        - '#Access to an undefined property Pest\\PendingCalls\\TestCall::#'

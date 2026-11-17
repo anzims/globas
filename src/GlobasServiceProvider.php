@@ -4,9 +4,28 @@ declare(strict_types=1);
 
 namespace Anzims\Globas;
 
+use Anzims\Globas\Cache\CacheKeyFactory;
+use Anzims\Globas\Cache\CachingGlobasClient;
+use Anzims\Globas\Cache\SectionCache;
+use Anzims\Globas\Client\CachedAccessTokenProvider;
+use Anzims\Globas\Client\HttpClientSettings;
+use Anzims\Globas\Client\HttpGlobasClient;
+use Anzims\Globas\Client\RequestThrottle;
+use Anzims\Globas\Contracts\AccessTokenProvider;
+use Anzims\Globas\Contracts\CompanyNameNormalizer;
+use Anzims\Globas\Contracts\GlobasClient;
+use Anzims\Globas\Contracts\LegalFormProvider;
+use Anzims\Globas\Sections\CompanyResolver;
+use Anzims\Globas\Support\LegalForms;
+use Anzims\Globas\Support\LegalFormsNormalizer;
+use Anzims\Globas\Support\NullLegalFormProvider;
+use Illuminate\Cache\CacheManager;
+use Illuminate\Cache\RateLimiter;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Illuminate\Http\Client\Factory as HttpClientFactory;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
-use Livewire\Livewire;
+use Psr\Log\LoggerInterface;
 
 /**
  * Точка входа пакета.
@@ -16,23 +35,16 @@ use Livewire\Livewire;
  *  - вьюхи под неймспейсом из `globas.views.prefix` (по умолчанию `globas`);
  *  - анонимные Blade-компоненты `<x-globas::…>`;
  *  - переводы под неймспейсом `globas`;
- *  - Livewire-блоки — поимённо, без угадывания неймспейсов.
+ *  - Livewire-блоки — поимённо, без угадывания неймспейсов;
+ *  - привязки клиента, токена, кэша и расширяемых контрактов.
  */
 final class GlobasServiceProvider extends ServiceProvider
 {
-    /**
-     * Livewire-блоки пакета: имя компонента => класс.
-     *
-     * Список пополняется по мере появления блоков (Ф3). Регистрация
-     * поимённая, чтобы имя компонента не зависело от структуры каталогов.
-     *
-     * @var array<string, class-string>
-     */
-    private const LIVEWIRE_COMPONENTS = [];
-
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/globas.php', 'globas');
+
+        $this->registerBindings();
     }
 
     public function boot(): void
@@ -43,8 +55,6 @@ final class GlobasServiceProvider extends ServiceProvider
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'globas');
 
         Blade::anonymousComponentPath(__DIR__.'/../resources/views/components', $prefix);
-
-        $this->registerLivewireComponents();
 
         if ($this->app->runningInConsole()) {
             $this->publishes([
@@ -61,10 +71,105 @@ final class GlobasServiceProvider extends ServiceProvider
         }
     }
 
-    private function registerLivewireComponents(): void
+    private function registerBindings(): void
     {
-        foreach (self::LIVEWIRE_COMPONENTS as $name => $class) {
-            Livewire::component($name, $class);
+        $this->app->singleton(CacheKeyFactory::class, fn (): CacheKeyFactory => new CacheKeyFactory(
+            prefix: (string) config('globas.cache.prefix', 'globas:v1'),
+            language: $this->defaultLanguage(),
+        ));
+
+        $this->app->singleton(HttpClientSettings::class, fn (): HttpClientSettings => HttpClientSettings::fromConfig());
+
+        $this->app->bind(LegalFormProvider::class, NullLegalFormProvider::class);
+
+        $this->app->singleton(LegalForms::class, fn (): LegalForms => new LegalForms(
+            defaults: (array) require __DIR__.'/../resources/legal-forms.php',
+            extra: (array) config('globas.legal_forms.extra', []),
+            provider: $this->app->make(LegalFormProvider::class),
+        ));
+
+        $this->app->bind(CompanyNameNormalizer::class, LegalFormsNormalizer::class);
+
+        $this->app->singleton(AccessTokenProvider::class, fn (): AccessTokenProvider => new CachedAccessTokenProvider(
+            http: $this->app->make(HttpClientFactory::class),
+            cache: $this->cacheRepository(),
+            settings: $this->app->make(HttpClientSettings::class),
+            cacheKey: $this->app->make(CacheKeyFactory::class)->token(),
+            baseUrl: (string) config('globas.base_url', 'https://restapi.credinform.ru'),
+            apiVersion: (string) config('globas.api_version', '1.9'),
+            user: (string) config('globas.auth.user', ''),
+            password: (string) config('globas.auth.password', ''),
+            ttl: (int) config('globas.cache.token_ttl', 3600),
+        ));
+
+        $this->app->singleton(SectionCache::class, fn (): SectionCache => new SectionCache(
+            cache: $this->cacheRepository(),
+            keys: $this->app->make(CacheKeyFactory::class),
+            swr: (bool) config('globas.cache.swr', true),
+            ttl: (array) config('globas.cache.ttl', []),
+        ));
+
+        $this->app->singleton(GlobasClient::class, function (): GlobasClient {
+            $client = new HttpGlobasClient(
+                http: $this->app->make(HttpClientFactory::class),
+                tokens: $this->app->make(AccessTokenProvider::class),
+                settings: $this->app->make(HttpClientSettings::class),
+                baseUrl: (string) config('globas.base_url', 'https://restapi.credinform.ru'),
+                apiVersion: (string) config('globas.api_version', '1.9'),
+                language: $this->defaultLanguage(),
+                country: (string) config('globas.defaults.country', 'Russia'),
+                throttle: $this->throttle(),
+                logger: $this->app->make(LoggerInterface::class),
+            );
+
+            return new CachingGlobasClient($client, $this->app->make(SectionCache::class));
+        });
+
+        $this->app->singleton(CompanyResolver::class, function (): CompanyResolver {
+            $ttl = (array) config('globas.cache.ttl.company', [86400, 172800]);
+            $negative = (array) config('globas.cache.ttl.negative', [3600, 3600]);
+
+            return new CompanyResolver(
+                client: $this->app->make(GlobasClient::class),
+                cache: $this->cacheRepository(),
+                keys: $this->app->make(CacheKeyFactory::class),
+                language: $this->defaultLanguage(),
+                ttl: [(int) ($ttl[0] ?? 86400), (int) ($ttl[1] ?? 172800)],
+                negativeTtl: (int) ($negative[0] ?? 3600),
+            );
+        });
+
+        $this->app->singleton(GlobasManager::class, fn (): GlobasManager => new GlobasManager(
+            client: $this->app->make(GlobasClient::class),
+            resolver: $this->app->make(CompanyResolver::class),
+        ));
+    }
+
+    private function defaultLanguage(): string
+    {
+        return (string) config('globas.defaults.language', 'Russian');
+    }
+
+    private function cacheRepository(): CacheRepository
+    {
+        $store = config('globas.cache.store');
+
+        return $this->app->make(CacheManager::class)
+            ->store(is_string($store) && $store !== '' ? $store : null);
+    }
+
+    private function throttle(): ?RequestThrottle
+    {
+        $config = (array) config('globas.http.throttle', []);
+
+        if (! (bool) ($config['enabled'] ?? true)) {
+            return null;
         }
+
+        return new RequestThrottle(
+            limiter: $this->app->make(RateLimiter::class),
+            maxAttempts: (int) ($config['max_attempts'] ?? 60),
+            decaySeconds: (int) ($config['decay'] ?? 60),
+        );
     }
 }

@@ -66,6 +66,7 @@
     "prefer-stable": true,
     "scripts": {
         "test": "pest",
+        "stan": "phpstan analyse --no-progress --memory-limit=1G",
         "lint": "pint --test",
         "lint:fix": "pint"
     }

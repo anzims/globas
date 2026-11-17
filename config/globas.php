@@ -38,6 +38,14 @@ return [
         'connect_timeout' => (int) env('GLOBAS_CONNECT_TIMEOUT', 15),
         'retry' => [3, 500],
         'proxy' => env('GLOBAS_PROXY'),
+
+        // Локальный лимит запросов на токен: 15 блоков по компании иначе
+        // выедают бюджет подписки.
+        'throttle' => [
+            'enabled' => env('GLOBAS_THROTTLE', true),
+            'max_attempts' => 60,
+            'decay' => 60,
+        ],
     ],
 
     /*

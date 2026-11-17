@@ -1,0 +1,103 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Anzims\Globas\Sections;
+
+use Anzims\Globas\Cache\CacheKeyFactory;
+use Anzims\Globas\Contracts\GlobasClient;
+use Anzims\Globas\Data\CompanyIdentity;
+use Anzims\Globas\Data\CompanyLookupResult;
+use Anzims\Globas\Enums\Country;
+use Anzims\Globas\Enums\Endpoint;
+use Anzims\Globas\Enums\RegistrationNumberType;
+use Anzims\Globas\Exceptions\GlobasException;
+use Anzims\Globas\Support\Values;
+use Illuminate\Contracts\Cache\Repository;
+
+/**
+ * ИНН/ОГРН → companyId. Дешёвый кэшированный вызов, поэтому каждый блок
+ * разрешает компанию сам и не зависит от остальных.
+ */
+final class CompanyResolver
+{
+    /**
+     * @param  array{0: int, 1: int}  $ttl
+     */
+    public function __construct(
+        private readonly GlobasClient $client,
+        private readonly Repository $cache,
+        private readonly CacheKeyFactory $keys,
+        private readonly string $language = 'Russian',
+        private readonly array $ttl = [86400, 172800],
+        private readonly int $negativeTtl = 3600,
+    ) {}
+
+    public function resolve(
+        string $number,
+        RegistrationNumberType $type = RegistrationNumberType::Tax,
+        Country $country = Country::Russia,
+        ?string $language = null,
+    ): CompanyLookupResult {
+        $language ??= $this->language;
+        $key = $this->keys->company($country, $type, $number, $language);
+
+        $cached = $this->cache->get($key);
+
+        if (is_array($cached)) {
+            return $this->fromCache($cached);
+        }
+
+        try {
+            $payload = $this->client->raw(Endpoint::SearchCompany, [
+                'language' => $language,
+                'SearchCompanyParameters' => [
+                    'country' => $country->value,
+                    'registrationNumber' => $type === RegistrationNumberType::Reg ? $number : null,
+                    'taxNumber' => $type === RegistrationNumberType::Tax ? $number : null,
+                    'includeAddedKindOfActivity' => false,
+                ],
+            ]);
+        } catch (GlobasException $e) {
+            // Сбой не кэшируется: следующий показ должен попробовать снова.
+            return CompanyLookupResult::failed($e->getMessage());
+        }
+
+        $row = Values::rows($payload['companyDataList'] ?? null)[0] ?? null;
+
+        if ($row === null) {
+            $result = CompanyLookupResult::notFound('Компания не найдена или нерезидент');
+            $this->cache->put($key, ['status' => $result->status->value, 'reason' => $result->reason], $this->negativeTtl);
+
+            return $result;
+        }
+
+        $identity = CompanyIdentity::fromArray($row);
+
+        if ($identity->companyId === '') {
+            return CompanyLookupResult::failed('В ответе поиска нет companyId');
+        }
+
+        $this->cache->put($key, ['status' => 'found', 'data' => $row], max(60, $this->ttl[0]));
+
+        return CompanyLookupResult::found($identity);
+    }
+
+    /**
+     * @param  array<string, mixed>  $cached
+     */
+    private function fromCache(array $cached): CompanyLookupResult
+    {
+        $status = Values::str($cached['status'] ?? null);
+
+        if ($status === 'found') {
+            $data = $cached['data'] ?? null;
+
+            if (is_array($data)) {
+                return CompanyLookupResult::found(CompanyIdentity::fromArray($data));
+            }
+        }
+
+        return CompanyLookupResult::notFound(Values::str($cached['reason'] ?? null));
+    }
+}

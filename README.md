@@ -71,6 +71,18 @@ $headcount = app(GlobasManager::class)->employees($inn)?->latest?->headcount;
 <x-globas::employees :section="$employees" />
 ```
 
+ОПФ из полного названия и расширение правил:
+
+```php
+use Anzims\Globas\Support\LegalForms;
+
+$name = app(LegalForms::class)->normalize('Общество с ограниченной ответственностью «Ромашка»');
+// $name->shortName === 'ООО «Ромашка»', $name->legalForm === 'ООО'
+```
+
+Свои правила добавляются в `config('globas.legal_forms.extra')`, справочник из БД —
+через контракт `LegalFormProvider`.
+
 ## Стили
 
 ```css

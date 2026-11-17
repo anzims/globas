@@ -16,9 +16,10 @@ it('сливает конфиг пакета в приложение', function 
         ->and(config('globas.blocks.suspended_accounts.order_mode'))->toBe('manual');
 });
 
-it('узнаёт учётные данные только из конфига', function () {
-    expect(config('globas.auth.user'))->toBe('');
-    expect(config('globas.auth.password'))->toBe('');
+it('берёт учётные данные только из конфига', function () {
+    expect(config('globas.auth'))->toHaveKeys(['user', 'password'])
+        ->and(config('globas.auth.user'))->toBe('test-user')
+        ->and(config('globas.auth.password'))->toBe('test-password');
 });
 
 it('регистрирует вьюхи и переводы пакета', function () {
