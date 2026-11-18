@@ -141,7 +141,7 @@ final class GlobasServiceProvider extends ServiceProvider
             apiVersion: (string) config('globas.api_version', '1.9'),
             user: (string) config('globas.auth.user', ''),
             password: (string) config('globas.auth.password', ''),
-            ttl: (int) config('globas.cache.token_ttl', 3600),
+            ttl: (int) config('globas.cache.token_ttl', 60 * 60 * 24),
         ));
 
         $this->app->singleton(SectionCache::class, fn (): SectionCache => new SectionCache(
@@ -168,16 +168,16 @@ final class GlobasServiceProvider extends ServiceProvider
         });
 
         $this->app->singleton(CompanyResolver::class, function (): CompanyResolver {
-            $ttl = (array) config('globas.cache.ttl.company', [86400, 172800]);
-            $negative = (array) config('globas.cache.ttl.negative', [3600, 3600]);
+            $ttl = (array) config('globas.cache.ttl.company', [60 * 60 * 24, 60 * 60 * 48]);
+            $negative = (array) config('globas.cache.ttl.negative', [60 * 60, 60 * 60]);
 
             return new CompanyResolver(
                 client: $this->app->make(GlobasClient::class),
                 cache: $this->cacheRepository(),
                 keys: $this->app->make(CacheKeyFactory::class),
                 language: $this->defaultLanguage(),
-                ttl: [(int) ($ttl[0] ?? 86400), (int) ($ttl[1] ?? 172800)],
-                negativeTtl: (int) ($negative[0] ?? 3600),
+                ttl: [(int) ($ttl[0] ?? 60 * 60 * 24), (int) ($ttl[1] ?? 60 * 60 * 48)],
+                negativeTtl: (int) ($negative[0] ?? 60 * 60),
             );
         });
 

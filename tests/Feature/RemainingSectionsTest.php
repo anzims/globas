@@ -104,6 +104,29 @@ it('мапит критерии ФНС по группам', function () {
     expect($report?->groups[0]->items[0]->name)->toBe('Критерий А');
 });
 
+it('шаблон критериев переопределяется конфигом', function () {
+    config(['globas.defaults.criteria_template' => 'custom-template']);
+
+    fakeSection('Report/CriteriaReport/GetData', ['groups' => [['name' => 'Критерий А']]]);
+
+    app(GlobasManager::class)->criteriaReport('7100000000');
+
+    $request = collect(Http::recorded())
+        ->first(fn (array $pair): bool => str_contains($pair[0]->url(), 'CriteriaReport'))[0];
+
+    expect($request->data()['templateId'])->toBe('custom-template');
+});
+
+it('шаблон критериев берётся из GLOBAS_CRITERIA_TEMPLATE', function () {
+    putenv('GLOBAS_CRITERIA_TEMPLATE=env-template');
+
+    $config = require __DIR__.'/../../config/globas.php';
+
+    expect($config['defaults']['criteria_template'])->toBe('env-template');
+
+    putenv('GLOBAS_CRITERIA_TEMPLATE');
+});
+
 it('мапит решения о приостановлении счетов', function () {
     fakeSection('DecisionsAboutSuspendedBankAccounts', [
         'isDataExists' => true,

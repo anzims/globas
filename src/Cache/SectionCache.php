@@ -87,7 +87,7 @@ final class SectionCache
      */
     public function ttlFor(SectionRequest $request): array
     {
-        $pair = $this->ttl[$request->section->ttlKey()] ?? $this->ttl['section'] ?? [86400, 172800];
+        $pair = $this->ttl[$request->section->ttlKey()] ?? $this->ttl['section'] ?? [60 * 60 * 24, 60 * 60 * 48];
 
         $fresh = (int) $pair[0];
         $stale = (int) $pair[1];
@@ -97,6 +97,6 @@ final class SectionCache
 
     public function negativeTtl(): int
     {
-        return (int) ($this->ttl['negative'] ?? [3600, 3600])[0];
+        return (int) ($this->ttl['negative'] ?? [60 * 60, 60 * 60])[0];
     }
 }

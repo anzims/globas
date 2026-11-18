@@ -29,8 +29,8 @@ final class CompanyResolver
         private readonly Repository $cache,
         private readonly CacheKeyFactory $keys,
         private readonly string $language = 'Russian',
-        private readonly array $ttl = [86400, 172800],
-        private readonly int $negativeTtl = 3600,
+        private readonly array $ttl = [60 * 60 * 24, 60 * 60 * 48],
+        private readonly int $negativeTtl = 60 * 60,
     ) {}
 
     public function resolve(

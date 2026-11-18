@@ -19,8 +19,10 @@ final class FixturesCommand extends Command
 {
     protected $signature = 'globas:fixtures
         {--inn= : ИНН или ОГРН}
+        {--all : обойти все номера из локального файла}
         {--type=tax : tax|reg}
-        {--out= : каталог для фикстур (по умолчанию tests/Fixtures)}';
+        {--out= : каталог для фикстур (по умолчанию tests/Fixtures)}
+        {--data= : файл со списком тестовых номеров (по умолчанию .test-data.local.php)}';
 
     protected $description = 'Снимает ответы Глобас в JSON-фикстуры для тестов';
 
@@ -40,17 +42,73 @@ final class FixturesCommand extends Command
 
     public function handle(GlobasClient $client): int
     {
-        $number = (string) $this->option('inn');
+        $numbers = $this->numbers();
 
-        if ($number === '') {
-            $this->error('Укажите --inn.');
-
+        if ($numbers === null) {
             return self::FAILURE;
         }
 
         $type = RegistrationNumberType::tryFrom((string) $this->option('type')) ?? RegistrationNumberType::Tax;
         $out = (string) ($this->option('out') ?: base_path('tests/Fixtures'));
+        $perNumber = count($numbers) > 1;
 
+        $ok = true;
+
+        foreach ($numbers as $number) {
+            $ok = $this->capture($client, $number, $type, $perNumber ? $out.'/'.$number : $out) && $ok;
+        }
+
+        $this->info('Фикстуры: '.$out);
+
+        return $ok ? self::SUCCESS : self::FAILURE;
+    }
+
+    /**
+     * Номера: из --inn, иначе из локального файла (--all — все, без него первый).
+     *
+     * @return list<string>|null
+     */
+    private function numbers(): ?array
+    {
+        $number = trim((string) $this->option('inn'));
+
+        if ($number !== '') {
+            return [$number];
+        }
+
+        $path = (string) ($this->option('data') ?: dirname(__DIR__, 2).'/.test-data.local.php');
+
+        if (! is_file($path)) {
+            $this->error('Нет --inn и не найден файл с тестовыми номерами: '.$path);
+            $this->line('Создайте .test-data.local.php в корне пакета (он в .gitignore) или укажите --inn=…');
+
+            return null;
+        }
+
+        $data = require $path;
+        $numbers = [];
+
+        if (is_array($data)) {
+            foreach ($data as $value) {
+                if (is_string($value) && trim($value) !== '') {
+                    $numbers[] = trim($value);
+                }
+            }
+        }
+
+        $numbers = array_values(array_unique($numbers));
+
+        if ($numbers === []) {
+            $this->error('Файл с тестовыми номерами пуст: '.$path);
+
+            return null;
+        }
+
+        return (bool) $this->option('all') ? $numbers : [$numbers[0]];
+    }
+
+    private function capture(GlobasClient $client, string $number, RegistrationNumberType $type, string $out): bool
+    {
         $search = $client->raw(Endpoint::SearchCompany, [
             'language' => (string) config('globas.defaults.language', 'Russian'),
             'SearchCompanyParameters' => [
@@ -68,10 +126,10 @@ final class FixturesCommand extends Command
         if ($companyId === null) {
             $this->error('Компания не найдена: '.$number);
 
-            return self::FAILURE;
+            return false;
         }
 
-        $this->info('companyId: '.$companyId);
+        $this->info($number.': companyId '.$companyId);
 
         foreach (self::SECTIONS as $name => $endpoint) {
             $data = $client->raw($endpoint, [
@@ -84,9 +142,7 @@ final class FixturesCommand extends Command
             $this->line('  '.$name.'.json');
         }
 
-        $this->info('Фикстуры: '.$out);
-
-        return self::SUCCESS;
+        return true;
     }
 
     /**
