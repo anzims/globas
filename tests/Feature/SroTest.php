@@ -13,8 +13,9 @@ use Livewire\Livewire;
 
 /*
  * Фикстура tests/Fixtures/sro.json — синтетические данные; форма и названия
- * полей сверены с живым ответом CompanySection/GetCompaniesSections
- * (sectionKeyList: [GetSRO]). Реальных ИНН и компаний в отслеживаемых файлах нет.
+ * полей сверены с живым ответом. Поддерживаются оба вида: прямой ответ
+ * CompanyInformation/SRO (`data`) и секция внутри GetCompaniesSections.
+ * Реальных ИНН и компаний в отслеживаемых файлах нет.
  */
 
 /**
@@ -30,6 +31,21 @@ function sroFixture(): array
     }
 
     return $data;
+}
+
+/**
+ * Ответ прямого эндпоинта: секция лежит в `data`.
+ *
+ * @return array<string, mixed>
+ */
+function sroDirectFixture(): array
+{
+    $nested = sroFixture();
+
+    return [
+        'data' => $nested['companiesData']['00000000-0000-0000-0000-000000000001']['sroInfo'],
+        'commentRu' => 'Успешно',
+    ];
 }
 
 /**
@@ -160,10 +176,10 @@ it('ссылку на СРО строит LinkResolver, без него — те
     expect($html)->toContain('href="https://example.test/counterparty?inn=7100000001"');
 });
 
-it('блок догружает секцию одним запросом GetCompaniesSections', function () {
+it('блок догружает секцию прямым эндпоинтом', function () {
     Http::fake(tokenResponse() + [
         '*SearchCompany*' => Http::response(['companyDataList' => [companyRow()]]),
-        '*GetCompaniesSections*' => Http::response(sroFixture()),
+        '*CompanyInformation/SRO*' => Http::response(sroDirectFixture()),
     ]);
 
     Livewire::test(SroBlock::class, ['inn' => '7100000000'])
@@ -172,23 +188,21 @@ it('блок догружает секцию одним запросом GetComp
         ->call('load')
         ->assertSee('Ассоциация «Альфа-Тест»');
 
-    expect(sentTimes('GetCompaniesSections'))->toBe(1);
+    expect(sentTimes('CompanyInformation/SRO'))->toBe(1)
+        ->and(sentTimes('GetCompaniesSections'))->toBe(0);
 
     $body = collect(Http::recorded())
         ->map(fn (array $pair): array => $pair[0]->data())
-        ->firstWhere(fn (array $data): bool => array_key_exists('sectionKeyList', $data));
+        ->firstWhere(fn (array $data): bool => ($data['companyId'] ?? null) === 'company-guid');
 
-    expect($body['sectionKeyList'])->toBe(['GetSRO'])
-        ->and($body['companyIdList'])->toBe(['company-guid']);
+    expect($body)->not->toHaveKey('sectionKeyList');
 });
 
 it('блок без секции показывает нет данных', function () {
     Http::fake(tokenResponse() + [
         '*SearchCompany*' => Http::response(['companyDataList' => [companyRow()]]),
-        '*GetCompaniesSections*' => Http::response([
-            'companiesData' => [
-                'company-guid' => ['baseCompanyInfo' => ['shortName' => 'ООО «Ромашка»']],
-            ],
+        '*CompanyInformation/SRO*' => Http::response([
+            'data' => null,
             'commentRu' => 'Успешно',
         ]),
     ]);

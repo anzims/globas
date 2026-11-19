@@ -11,9 +11,10 @@ use Livewire\Livewire;
 
 /*
  * Фикстура tests/Fixtures/enforcement.json — синтетические данные; форма и
- * названия полей сверены с живым ответом CompanySection/GetCompaniesSections
- * (sectionKeyList: [GetEnforcementProceedings]). Реальных ИНН и компаний
- * в отслеживаемых файлах нет.
+ * названия полей сверены с живым ответом. Поддерживаются оба вида: прямой
+ * ответ CompanyInformation/EnforcementProceedings (`data`) и секция внутри
+ * CompanySection/GetCompaniesSections. Реальных ИНН и компаний в
+ * отслеживаемых файлах нет.
  */
 
 /**
@@ -29,6 +30,19 @@ function enforcementFixture(): array
     }
 
     return $data;
+}
+
+/**
+ * Ответ прямого эндпоинта: секция лежит в `data`.
+ *
+ * @return array<string, mixed>
+ */
+function enforcementDirectFixture(): array
+{
+    $nested = enforcementFixture();
+    $section = $nested['companiesData']['00000000-0000-0000-0000-000000000001']['enforcementProceedings'];
+
+    return ['data' => $section, 'commentRu' => 'Успешно'];
 }
 
 /**
@@ -152,10 +166,10 @@ it('карточный вид выводит агрегаты', function () {
         ->and($html)->toContain('750');
 });
 
-it('блок догружает секцию одним запросом GetCompaniesSections', function () {
+it('блок догружает секцию прямым эндпоинтом', function () {
     Http::fake(tokenResponse() + [
         '*SearchCompany*' => Http::response(['companyDataList' => [companyRow()]]),
-        '*GetCompaniesSections*' => Http::response(enforcementFixture()),
+        '*CompanyInformation/EnforcementProceedings*' => Http::response(enforcementDirectFixture()),
     ]);
 
     Livewire::test(EnforcementBlock::class, ['inn' => '7100000000'])
@@ -164,23 +178,23 @@ it('блок догружает секцию одним запросом GetComp
         ->call('load')
         ->assertSee('Текущих исполнительных производств');
 
-    expect(sentTimes('GetCompaniesSections'))->toBe(1);
+    expect(sentTimes('CompanyInformation/EnforcementProceedings'))->toBe(1)
+        ->and(sentTimes('GetCompaniesSections'))->toBe(0);
 
     $body = collect(Http::recorded())
         ->map(fn (array $pair): array => $pair[0]->data())
-        ->firstWhere(fn (array $data): bool => array_key_exists('sectionKeyList', $data));
+        ->firstWhere(fn (array $data): bool => ($data['results'] ?? null) === ['Active']);
 
-    expect($body['sectionKeyList'])->toBe(['GetEnforcementProceedings'])
-        ->and($body['companyIdList'])->toBe(['company-guid']);
+    expect($body['companyId'])->toBe('company-guid')
+        ->and($body['limit'])->toBe(500)
+        ->and($body)->not->toHaveKey('sectionKeyList');
 });
 
 it('блок без данных показывает сообщение об отсутствии данных', function () {
     Http::fake(tokenResponse() + [
         '*SearchCompany*' => Http::response(['companyDataList' => [companyRow()]]),
-        '*GetCompaniesSections*' => Http::response([
-            'companiesData' => [
-                'company-guid' => ['baseCompanyInfo' => ['shortName' => 'ООО «Ромашка»']],
-            ],
+        '*CompanyInformation/EnforcementProceedings*' => Http::response([
+            'data' => null,
             'commentRu' => 'Успешно',
         ]),
     ]);

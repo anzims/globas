@@ -11,14 +11,20 @@ use Anzims\Globas\Enums\SectionKey;
 use Livewire\Attributes\Computed;
 
 /**
- * Исполнительные производства.
+ * Исполнительные производства — прямой эндпоинт
+ * `CompanyInformation/EnforcementProceedings`.
  *
- * Отдельного эндпоинта у Глобас нет: секция приходит из
- * `CompanySection/GetCompaniesSections` по `sectionKeyList`, поэтому запрос
- * отличается от остальных блоков телом и разбирается DTO, а не декодером.
+ * API по умолчанию отдаёт только активные производства — ровно то, что
+ * считает сводка блока, поэтому запрос явно просит `results: [Active]` и
+ * максимальный лимит записей. Суммы и счётчики считает DTO.
  */
 final class EnforcementBlock extends SectionBlock
 {
+    /**
+     * Максимум, который принимает API.
+     */
+    private const LIMIT = 500;
+
     protected function sectionKey(): SectionKey
     {
         return SectionKey::EnforcementProceedings;
@@ -26,7 +32,7 @@ final class EnforcementBlock extends SectionBlock
 
     protected function endpoint(): Endpoint
     {
-        return Endpoint::GetCompaniesSections;
+        return Endpoint::EnforcementProceedings;
     }
 
     protected function blockKey(): string
@@ -44,18 +50,27 @@ final class EnforcementBlock extends SectionBlock
     {
         $data = $this->payload();
 
-        return $data === null ? null : EnforcementProceedings::fromArray($data);
+        if ($data === null) {
+            // Пустой ответ API — это «данных нет», а не ошибка: показываем
+            // серую плашку, как в эталоне. Отличаем от ненайденной компании
+            // по отсутствию ошибки.
+            return $this->state === 'empty' && $this->error === null
+                ? new EnforcementProceedings
+                : null;
+        }
+
+        return EnforcementProceedings::fromArray($data);
     }
 
     protected function sectionRequest(string $companyId): SectionRequest
     {
         return new SectionRequest(
             section: SectionKey::EnforcementProceedings,
-            endpoint: Endpoint::GetCompaniesSections,
+            endpoint: Endpoint::EnforcementProceedings,
             companyId: $companyId,
             body: [
-                'companyIdList' => [$companyId],
-                'sectionKeyList' => ['GetEnforcementProceedings'],
+                'results' => ['Active'],
+                'limit' => self::LIMIT,
             ],
         );
     }

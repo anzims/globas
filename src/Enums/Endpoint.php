@@ -29,6 +29,8 @@ enum Endpoint: string
     case NotificationsLease = 'api/CompanyInformation/NotificationsLease';
     case NotificationsFullText = 'api/CompanyInformation/NotificationsFullText';
     case DecisionsAboutSuspendedBankAccounts = 'api/CompanyInformation/DecisionsAboutSuspendedBankAccounts';
+    case EnforcementProceedings = 'api/CompanyInformation/EnforcementProceedings';
+    case Sro = 'api/CompanyInformation/SRO';
 
     case CriteriaReport = 'api/Report/CriteriaReport/GetData';
 
