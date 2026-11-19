@@ -1,22 +1,29 @@
-@php($title = 'Подписка')
 <div>
-    @if ($state === 'disabled')
-        {-- Блок выключен в config('globas.blocks.enabled'). --}
-    @elseif ($state === 'ready' && $this->subscription)
-        <x-globas::subscription :section="$this->subscription" />
-    @elseif ($state === 'error')
-        <x-sat::card :title="$title">
+    @if ($error)
+        <x-sat::card title="Подписка" description="Состояние учётной записи Глобас">
             <x-sat::empty-state compact icon="alert" color="red" title="Не удалось загрузить" :description="$error" />
+
+            <div class="mt-3">
+                <x-sat::button type="button" size="sm" variant="outline" wire:click="refresh" wire:loading.attr="disabled">
+                    Повторить
+                </x-sat::button>
+            </div>
         </x-sat::card>
-    @elseif ($state === 'empty')
-        <x-sat::card :title="$title">
-            <p class="text-ui-sm text-ui-muted">{ $error ?? 'Нет данных' }</p>
-        </x-sat::card>
+    @elseif ($this->subscription)
+        <x-globas::subscription :section="$this->subscription" :refreshed="$refreshed" />
     @else
-        <x-sat::card :title="$title">
-            <div wire:init="load" class="grid gap-2">
-                <x-sat::skeleton shape="text" class="w-1/2" />
-                <x-sat::skeleton shape="text" class="w-1/3" />
+        <x-sat::card title="Подписка" description="Состояние учётной записи Глобас">
+            <div class="grid gap-3 text-sm text-gray-600">
+                <p>
+                    Запрос к API расходует остаток объектов подписки, поэтому данные
+                    запрашиваются только по кнопке, а не при открытии страницы.
+                </p>
+
+                <div>
+                    <x-sat::button type="button" size="sm" wire:click="refresh" wire:loading.attr="disabled">
+                        Запросить данные подписки
+                    </x-sat::button>
+                </div>
             </div>
         </x-sat::card>
     @endif

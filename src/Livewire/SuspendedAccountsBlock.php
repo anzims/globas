@@ -22,11 +22,11 @@ final class SuspendedAccountsBlock extends SectionBlock
 
     public bool $refreshQueued = false;
 
-    public function mount(string $inn, ?string $numberType = null, ?string $orderMode = null): void
+    public function mount(string $inn, ?string $numberType = null, ?string $orderMode = null, string $variant = 'cards'): void
     {
         $this->orderMode = $orderMode;
 
-        parent::mount($inn, $numberType);
+        parent::mount($inn, $numberType, $variant);
 
         if ($this->state !== 'disabled' && $this->resolvedOrderMode() === 'auto') {
             RefreshArrestsJob::dispatch($inn, $numberType);

@@ -20,19 +20,23 @@ use Anzims\Globas\Data\Founders;
 use Anzims\Globas\Data\Leasing;
 use Anzims\Globas\Data\LeasingFullText;
 use Anzims\Globas\Data\Management;
+use Anzims\Globas\Data\ManagementArchive;
 use Anzims\Globas\Data\OrderInfo;
+use Anzims\Globas\Data\Orders;
 use Anzims\Globas\Data\RecommendedLists;
 use Anzims\Globas\Data\SectionRequest;
 use Anzims\Globas\Data\SubscriptionInfo;
 use Anzims\Globas\Data\SuspendedAccounts;
+use Anzims\Globas\Data\TariffPeriod;
 use Anzims\Globas\Enums\Country;
 use Anzims\Globas\Enums\Endpoint;
 use Anzims\Globas\Enums\OrderPeriod;
 use Anzims\Globas\Enums\OrderStatus;
 use Anzims\Globas\Enums\RegistrationNumberType;
 use Anzims\Globas\Enums\SectionKey;
+use Anzims\Globas\Exceptions\GlobasException;
 use Anzims\Globas\Sections\CompanyResolver;
-use Anzims\Globas\Support\Values;
+use Anzims\Globas\Support\CriteriaTemplate;
 
 /**
  * Фасад данных: ИНН → DTO секции. Каждый метод самостоятелен — «только ССЧ»
@@ -80,6 +84,18 @@ final class GlobasManager
         $data = $this->section(SectionKey::Management, Endpoint::ManagementByUnifiedStateRegister, $number, $type);
 
         return $data === null ? null : Management::fromArray($data);
+    }
+
+    /**
+     * Архив руководителей по данным Credinform: отдельная секция и кэш.
+     */
+    public function managementArchive(
+        string $number,
+        RegistrationNumberType $type = RegistrationNumberType::Tax,
+    ): ?ManagementArchive {
+        $data = $this->section(SectionKey::ManagementArchive, Endpoint::ManagementByCredinform, $number, $type);
+
+        return $data === null ? null : ManagementArchive::fromArray($data);
     }
 
     public function employees(string $number, RegistrationNumberType $type = RegistrationNumberType::Tax): ?Employees
@@ -165,7 +181,11 @@ final class GlobasManager
         ?string $templateId = null,
         RegistrationNumberType $type = RegistrationNumberType::Tax,
     ): ?CriteriaReport {
-        $templateId ??= (string) config('globas.defaults.criteria_template', '');
+        $templateId = trim((string) ($templateId ?? CriteriaTemplate::id()));
+
+        if ($templateId === '') {
+            throw new GlobasException(CriteriaTemplate::MISSING_MESSAGE);
+        }
 
         $lookup = $this->resolver->resolve($number, $type);
 
@@ -192,17 +212,55 @@ final class GlobasManager
     }
 
     /**
-     * Служебная секция подписки: без companyId, тратит objectsRemaining.
+     * Служебная секция подписки: читается из кэша, без companyId.
+     *
+     * `GetInfo` расходует остаток объектов подписки, поэтому живой запрос —
+     * только `refreshSubscription()` по явному действию пользователя.
      */
     public function subscription(): SubscriptionInfo
     {
-        $data = $this->client->section(new SectionRequest(
-            section: SectionKey::Subscription,
-            endpoint: Endpoint::SubscriptionInfo,
-            companyId: '',
-        ));
+        return SubscriptionInfo::fromArray(
+            $this->client->section($this->serviceRequest(SectionKey::Subscription, Endpoint::SubscriptionInfo)),
+        );
+    }
+
+    /**
+     * Живой запрос подписки мимо кэша, результат кладётся в кэш.
+     */
+    public function refreshSubscription(): SubscriptionInfo
+    {
+        $request = $this->serviceRequest(SectionKey::Subscription, Endpoint::SubscriptionInfo);
+
+        $data = $this->client->raw($request->endpoint);
+
+        $this->cache->put($request, $data);
 
         return SubscriptionInfo::fromArray($data);
+    }
+
+    /**
+     * Компании, по которым уже запрашивались данные в текущем тарифном
+     * периоде. Список меняется в течение дня, поэтому кэш короткий.
+     */
+    public function tariffPeriod(): TariffPeriod
+    {
+        return TariffPeriod::fromArray(
+            $this->client->section($this->serviceRequest(SectionKey::TariffPeriod, Endpoint::SubscriptionTariffPeriod)),
+        );
+    }
+
+    /**
+     * Живой запрос тарифного периода мимо кэша, результат кладётся в кэш.
+     */
+    public function refreshTariffPeriod(): TariffPeriod
+    {
+        $request = $this->serviceRequest(SectionKey::TariffPeriod, Endpoint::SubscriptionTariffPeriod);
+
+        $data = $this->client->raw($request->endpoint);
+
+        $this->cache->put($request, $data);
+
+        return TariffPeriod::fromArray($data);
     }
 
     /**
@@ -228,24 +286,38 @@ final class GlobasManager
     }
 
     /**
+     * Заказы за период: живой запрос мимо кэша. Так работает опрос статуса
+     * после заказа, поэтому страница берёт список через `cachedOrders()`.
+     *
      * @return list<OrderInfo>
      */
     public function orders(OrderPeriod $period = OrderPeriod::Day): array
     {
-        [$from, $to] = $period->range();
+        $request = $this->ordersRequest($period);
 
-        $data = $this->client->raw(Endpoint::OrderList, [
-            'startDate' => $from->toIso8601String(),
-            'endDate' => $to->toIso8601String(),
-        ]);
+        return Orders::fromArray($this->client->raw($request->endpoint, $request->body))->items;
+    }
 
-        $orders = [];
+    /**
+     * Список заказов из кэша (SWR): страница не ждёт сеть на каждый рендер.
+     */
+    public function cachedOrders(OrderPeriod $period = OrderPeriod::Day): Orders
+    {
+        return Orders::fromArray($this->client->section($this->ordersRequest($period)));
+    }
 
-        foreach (Values::rows($data['orderList'] ?? $data) as $row) {
-            $orders[] = OrderInfo::fromArray($row);
-        }
+    /**
+     * Живой запрос заказов, результат кладётся в кэш.
+     */
+    public function refreshOrders(OrderPeriod $period = OrderPeriod::Day): Orders
+    {
+        $request = $this->ordersRequest($period);
 
-        return $orders;
+        $data = $this->client->raw($request->endpoint, $request->body);
+
+        $this->cache->put($request, $data);
+
+        return Orders::fromArray($data);
     }
 
     public function orderStatus(string $orderGuid): OrderStatus
@@ -283,6 +355,37 @@ final class GlobasManager
         $this->cache->put($request, $data);
 
         return SuspendedAccounts::fromArray($data);
+    }
+
+    /**
+     * Служебная секция учётной записи: без компании и без дискриминатора.
+     */
+    private function serviceRequest(SectionKey $section, Endpoint $endpoint): SectionRequest
+    {
+        return new SectionRequest(
+            section: $section,
+            endpoint: $endpoint,
+            companyId: '',
+        );
+    }
+
+    /**
+     * Запрос списка заказов: ключ кэша — период, а не даты в теле.
+     */
+    private function ordersRequest(OrderPeriod $period): SectionRequest
+    {
+        [$from, $to] = $period->range();
+
+        return new SectionRequest(
+            section: SectionKey::Orders,
+            endpoint: Endpoint::OrderList,
+            companyId: '',
+            body: [
+                'startDate' => $from->toIso8601String(),
+                'endDate' => $to->toIso8601String(),
+            ],
+            discriminator: 'period:'.$period->value,
+        );
     }
 
     /**

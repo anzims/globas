@@ -13,8 +13,7 @@ final readonly class SuspendedDecision
         public ?CarbonImmutable $decisionDate = null,
         public ?CarbonImmutable $placedAt = null,
         public ?string $number = null,
-        public ?string $bankName = null,
-        public ?string $accountNumber = null,
+        public ?string $basis = null,
     ) {}
 
     /**
@@ -26,8 +25,20 @@ final readonly class SuspendedDecision
             decisionDate: Values::date($data['decisionDate'] ?? null),
             placedAt: Values::date($data['dateAndTimeOfPlacingInformation'] ?? null),
             number: Values::str($data['decisionNumber'] ?? null),
-            bankName: Values::str($data['bankName'] ?? null),
-            accountNumber: Values::str($data['accountNumber'] ?? null),
+            basis: Values::str($data['baseCodeDescription'] ?? null),
         );
+    }
+
+    /**
+     * Заголовок решения как в lara11: «12-3 от 02.02.2026».
+     */
+    public function label(): ?string
+    {
+        $parts = array_filter([
+            $this->number,
+            $this->decisionDate !== null ? 'от '.$this->decisionDate->format('d.m.Y') : null,
+        ]);
+
+        return $parts === [] ? null : implode(' ', $parts);
     }
 }

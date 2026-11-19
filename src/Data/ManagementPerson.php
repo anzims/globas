@@ -21,6 +21,7 @@ final readonly class ManagementPerson
         public ?CarbonImmutable $endDate = null,
         public bool $isAccessDenied = false,
         public bool $isCompany = false,
+        public ?bool $isMain = null,
     ) {}
 
     /**
@@ -28,7 +29,14 @@ final readonly class ManagementPerson
      */
     public static function fromArray(array $data): self
     {
-        $position = Values::str($data['managementPosition'] ?? null);
+        $position = $data['managementPosition'] ?? null;
+        if (is_array($position)) {
+            $group = $position['managementPositionGroup'] ?? null;
+            $position = Values::str($position['name'] ?? null)
+                ?? (is_array($group) ? Values::str($group['name'] ?? null) : Values::str($group));
+        } else {
+            $position = Values::str($position);
+        }
 
         return new self(
             name: Values::str($data['nameRu'] ?? null) ?? Values::str($data['name'] ?? null),
@@ -38,11 +46,15 @@ final readonly class ManagementPerson
             endDate: Values::date($data['endDate'] ?? null),
             isAccessDenied: (bool) ($data['isAccessDenied'] ?? false),
             isCompany: $position !== null && mb_strtoupper($position) === 'УПРАВЛЯЮЩАЯ КОМПАНИЯ',
+            isMain: isset($data['isMain']) ? (bool) $data['isMain'] : null,
         );
     }
 
+    /**
+     * Действующий: API может прислать isMain; иначе — нет даты окончания.
+     */
     public function isCurrent(): bool
     {
-        return $this->endDate === null;
+        return $this->isMain ?? ($this->endDate === null);
     }
 }

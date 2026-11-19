@@ -7,8 +7,8 @@ namespace Anzims\Globas\Data;
 use Anzims\Globas\Support\Values;
 
 /**
- * Отчёт по критериям ФНС: ответ — карта «группа → строки», поэтому группы
- * восстанавливаются по ключам ответа, а не по отдельному полю.
+ * Отчёт по критериям ФНС: берётся ровно один список (detectedCriteriaList)
+ * и группируется по типу критерия — как в lara11.
  */
 final readonly class CriteriaReport
 {
@@ -18,28 +18,53 @@ final readonly class CriteriaReport
     public function __construct(public array $groups = []) {}
 
     /**
-     * @param  array<string, mixed>  $data
+     * @param  array<array-key, mixed>  $data
      */
     public static function fromArray(array $data): self
     {
-        $source = Values::map($data['criteriaGroups'] ?? $data);
+        // Как в lara11: берём ровно один список. Плоский список строк тоже
+        // поддерживаем — это ответ без обёртки.
+        $rows = Values::rows($data['detectedCriteriaList'] ?? null);
+
+        if ($rows === [] && array_is_list($data)) {
+            $rows = Values::rows($data);
+        }
+
+        $byType = [];
+        $titles = [];
+
+        foreach ($rows as $row) {
+            $item = CriteriaItem::fromArray($row);
+            $key = $item->type ?? '';
+
+            if (! array_key_exists($key, $titles)) {
+                $titles[$key] = $item->type;
+            }
+
+            $byType[$key][] = $item;
+        }
+
         $groups = [];
 
-        foreach ($source as $key => $rows) {
-            $items = [];
+        foreach ($byType as $key => $items) {
+            $seen = [];
+            $unique = [];
 
-            foreach (Values::rows($rows) as $row) {
-                $items[] = CriteriaItem::fromArray($row);
+            foreach ($items as $item) {
+                if ($item->id !== null) {
+                    if (isset($seen[$item->id])) {
+                        continue;
+                    }
+
+                    $seen[$item->id] = true;
+                }
+
+                $unique[] = $item;
             }
 
-            if ($items === []) {
-                continue;
-            }
+            usort($unique, fn (CriteriaItem $a, CriteriaItem $b): int => [$a->sort, $a->name] <=> [$b->sort, $b->name]);
 
-            $groups[] = new CriteriaGroup(
-                title: is_numeric($key) ? null : $key,
-                items: $items,
-            );
+            $groups[] = new CriteriaGroup(title: $titles[$key], items: $unique);
         }
 
         return new self($groups);

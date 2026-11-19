@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Anzims\Globas\Data;
 
+use Anzims\Globas\Support\LegalForm;
 use Anzims\Globas\Support\Values;
 use Carbon\CarbonImmutable;
 
@@ -23,6 +24,8 @@ final readonly class BasicInformation
         public ?string $taxRegistrationReasonCode = null,
         public ?string $statisticalNumber = null,
         public ?CarbonImmutable $foundationDate = null,
+        public ?CarbonImmutable $statusDate = null,
+        public ?CarbonImmutable $liquidationDate = null,
     ) {}
 
     /**
@@ -45,6 +48,16 @@ final readonly class BasicInformation
             taxRegistrationReasonCode: Values::str($data['taxRegistrationReasonCode'] ?? null),
             statisticalNumber: Values::str($data['statisticalNumber'] ?? null),
             foundationDate: Values::date(Values::map($data['foundationDateFloat'] ?? null)['date'] ?? null),
+            statusDate: Values::date(Values::map($data['statusDateFloat'] ?? null)['date'] ?? null),
+            liquidationDate: Values::date(Values::map($data['liquidationDateFloat'] ?? null)['date'] ?? null),
         );
+    }
+
+    /**
+     * ИП приходит в legalForm полной формой «Индивидуальный предприниматель».
+     */
+    public function isIndividualEntrepreneur(): bool
+    {
+        return LegalForm::isEntrepreneur($this->legalForm);
     }
 }

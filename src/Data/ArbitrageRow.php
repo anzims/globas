@@ -15,6 +15,7 @@ final readonly class ArbitrageRow
         public ?string $caseStatus = null,
         public ?int $count = null,
         public ?float $sum = null,
+        public ?string $outcome = null,
     ) {}
 
     /**
@@ -31,6 +32,7 @@ final readonly class ArbitrageRow
             caseStatus: Values::str($data['arbitrageCaseStatus'] ?? null),
             count: Values::int($data['caseCount'] ?? null),
             sum: is_numeric($sum) ? (float) $sum : null,
+            outcome: Values::str($data['outcome'] ?? null),
         );
     }
 }

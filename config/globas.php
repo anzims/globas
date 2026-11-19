@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use Anzims\Globas\Support\CriteriaTemplate;
 
 return [
 
@@ -73,6 +74,10 @@ return [
             'balance' => [60 * 60 * 24, 60 * 60 * 48],
             'criteria_report' => [60 * 60 * 24, 60 * 60 * 48],
             'lease_fulltext' => [60 * 60 * 24 * 7, 60 * 60 * 24 * 14], // неделя / две
+            // Служебные секции: список заказов и компании текущего тарифного
+            // периода меняются в течение дня, поэтому окно короткое.
+            'orders' => [60 * 5, 60 * 30],
+            'tariff_period' => [60 * 5, 60 * 30],
             'negative' => [60 * 60, 60 * 60],                // «нет данных» — час
         ],
 
@@ -92,7 +97,7 @@ return [
         'search_type' => 'tax',
         // Системный отчёт «Критерии ФНС». Свои шаблоны настраиваются на
         // https://globas.credinform.ru/ru-RU/settings/reports — там же берётся ID.
-        'criteria_template' => env('GLOBAS_CRITERIA_TEMPLATE', 'e5fcd1fe-27a2-4ef5-b002-bff1020a9468'),
+        'criteria_template' => env('GLOBAS_CRITERIA_TEMPLATE') ?: CriteriaTemplate::DEFAULT,
     ],
 
     /*
@@ -107,6 +112,8 @@ return [
 
     'links' => [
         'person' => null,
+        // Шаблон ссылки на контрагента, {inn} подставляется: '?inn={inn}'.
+        'company' => env('GLOBAS_LINK_COMPANY'),
     ],
 
     /*
@@ -130,21 +137,33 @@ return [
     */
 
     'blocks' => [
-        // Диагностические блоки показывают состояние учётной записи и
-        // эксплуатации (подписка, заказы), а не данные компании, поэтому
-        // по умолчанию выключены.
+        // Плашка «Информация о распределении полномочий отсутствует в ЕГРЮЛ» —
+        // временная эвристика (см. Support\ManagementNotice), можно выключить.
+        'management' => [
+            'no_distribution_notice' => env('GLOBAS_NO_DISTRIBUTION_NOTICE', true),
+        ],
+
+        // Блоки карточки контрагента. Служебные блоки (подписка, тарифный
+        // период, заказы) сюда не входят: они показывают состояние учётной
+        // записи, а не данные компании, и выводятся только на служебной
+        // странице приложения — `globas.subscription`, `globas.tariff-period`,
+        // `globas.orders`.
         'enabled' => [
             'company_card' => true,
+            'addresses' => true,
+            'activities' => true,
+            'capital' => true,
             'management' => true,
             'employees' => true,
             'founders' => true,
             'balance' => true,
             'arbitrage' => true,
+            'enforcement' => true,
+            'sro' => true,
             'recommended_lists' => true,
             'lizing' => true,
             'criteria_report' => true,
             'suspended_accounts' => true,
-            'subscription' => env('GLOBAS_BLOCK_SUBSCRIPTION', false),
         ],
 
         'suspended_accounts' => [

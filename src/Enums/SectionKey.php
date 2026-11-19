@@ -13,6 +13,7 @@ enum SectionKey: string
     case Addresses = 'addresses';
     case Activities = 'activities';
     case Management = 'management';
+    case ManagementArchive = 'management_archive';
     case Founders = 'founders';
     case Employees = 'employees';
     case CapitalHistory = 'capital_history';
@@ -24,6 +25,10 @@ enum SectionKey: string
     case SuspendedAccounts = 'suspended_accounts';
     case CriteriaReport = 'criteria_report';
     case Subscription = 'subscription';
+    case TariffPeriod = 'tariff_period';
+    case Orders = 'orders';
+    case EnforcementProceedings = 'enforcement_proceedings';
+    case Sro = 'sro';
 
     /**
      * Ключ TTL в `config('globas.cache.ttl')`.
@@ -34,6 +39,8 @@ enum SectionKey: string
             self::BalanceSheets => 'balance',
             self::CriteriaReport => 'criteria_report',
             self::LeasingFullText => 'lease_fulltext',
+            self::TariffPeriod => 'tariff_period',
+            self::Orders => 'orders',
             default => 'section',
         };
     }
@@ -41,9 +48,17 @@ enum SectionKey: string
     /**
      * Секции, которые нужны только по действию пользователя: в прогрев и в
      * доску по умолчанию не попадают.
+     *
+     * Подписка, тарифный период и заказы — состояние учётной записи
+     * (служебная страница), а не данные компании.
      */
     public function isDiagnostic(): bool
     {
-        return in_array($this, [self::Subscription, self::SuspendedAccounts], true);
+        return in_array($this, [
+            self::Subscription,
+            self::TariffPeriod,
+            self::Orders,
+            self::SuspendedAccounts,
+        ], true);
     }
 }

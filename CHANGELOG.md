@@ -25,8 +25,12 @@
 - Блоки остальных секций: учредители, отчётность, арбитраж, рекомендованные списки,
   лизинг (полный текст — по действию пользователя, HTML через санитайзер), критерии ФНС,
   приостановления по счетам (только чтение), подписка.
-- Диагностические блоки выключаются через `config('globas.blocks.enabled')`; `subscription`
-  по умолчанию выключена, чтобы не тратить `objectsRemaining`.
+- Служебные секции — подписка, тарифный период, заказы — вне `config('globas.blocks.enabled')`:
+  это состояние учётной записи, а не данные компании. `Subscription/GetInfo` и
+  `Subscription/GetCompaniesTariffPeriod` принимают только GET; DTO `SubscriptionInfo`,
+  `TariffPeriod`, `Orders`, `TokenInfo`; компоненты `globas.subscription`,
+  `globas.tariff-period`, `globas.orders` — для служебной страницы приложения.
+  Подписка запрашивается только по кнопке: `GetInfo` расходует `objectsRemaining`.
 - Расчёты отчётности (коды 2110/2400/1150, ранги млн/млрд) — в `Support\Metrics` и `Support\RankedNumber`.
 - Заказ справки о приостановлении счетов: `order_mode` блока (`manual` по умолчанию, `auto`, `never`)
   с оверрайдом на инстансе; примитивы `createArrestsOrder`, `orders`, `orderStatus`;

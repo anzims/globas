@@ -1,0 +1,39 @@
+{
+    "addresses": [
+        {
+            "addressType": "Юридический адрес",
+            "addressTypeCode": "LegalAddress",
+            "countryCode": "RU",
+            "kladrCode": "74000000000000000",
+            "postCode": "454000",
+            "region": {
+                "code": "74",
+                "name": "Челябинская область"
+            },
+            "city": "г. Челябинск",
+            "street": "ул. Примерная, д. 1",
+            "streetShort": "ул. Примерная",
+            "houseNumber": "1",
+            "houseFull": "д. 1",
+            "isMassAddressFTS": false
+        },
+        {
+            "addressType": "Фактический адрес",
+            "addressUpdateDate": "2021-12-29T00:00:00",
+            "addressTypeCode": "VirtualAddress",
+            "countryCode": "RU",
+            "postCode": "455000",
+            "region": {
+                "code": "74",
+                "name": "Челябинская область"
+            },
+            "city": "г. Магнитогорск",
+            "street": "пр-т Примерный, д. 2",
+            "houseFull": "д. 2",
+            "falseAddressReason": "Адрес не соответствует действительности",
+            "falseAddressGRN": "1234567890123",
+            "falseAddressDate": "2023-02-15T00:00:00",
+            "isMassAddressFTS": false
+        }
+    ]
+}

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Anzims\Globas\Data;
 
 use Anzims\Globas\Support\Values;
+use Carbon\CarbonImmutable;
 
 final readonly class Arbitrage
 {
@@ -68,5 +69,24 @@ final readonly class Arbitrage
     public function isEmpty(): bool
     {
         return $this->items === [];
+    }
+
+    /**
+     * Сколько записей попадает в текущий и три предыдущих года.
+     */
+    public function recentCount(int $years = 3, ?CarbonImmutable $now = null): int
+    {
+        $now ??= CarbonImmutable::now();
+        $from = $now->year - $years;
+
+        $count = 0;
+
+        foreach ($this->items as $row) {
+            if ($row->year !== null && $row->year >= $from) {
+                $count++;
+            }
+        }
+
+        return $count;
     }
 }

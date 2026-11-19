@@ -1,0 +1,59 @@
+{
+    "companiesData": {
+        "00000000-0000-0000-0000-000000000001": {
+            "sroInfo": {
+                "sroMemberList": [
+                    {
+                        "source": "НОСТРОЙ",
+                        "numberInSRO": "12",
+                        "registrationDate": "2020-01-15T00:00:00",
+                        "status": "Включен",
+                        "sroHeadInfo": {
+                            "numberInStateRegister": "СРО-0001",
+                            "sroHeadCompany": {
+                                "companyId": "00000000-0000-0000-0000-000000000002",
+                                "captionName": "Ассоциация «Альфа-Тест»",
+                                "shortName": "Альфа-Тест",
+                                "name": "Ассоциация «Альфа-Тест»",
+                                "taxNumber": "7100000001"
+                            }
+                        }
+                    },
+                    {
+                        "source": "НОПРИЗ",
+                        "numberInSRO": "34",
+                        "registrationDate": "2021-06-01T00:00:00",
+                        "status": "Исключен",
+                        "sroHeadInfo": {
+                            "numberInStateRegister": "СРО-0003",
+                            "sroHeadCompany": {
+                                "companyId": "00000000-0000-0000-0000-000000000004",
+                                "captionName": "СРО «Гамма-Тест»",
+                                "shortName": "Гамма-Тест",
+                                "name": "СРО «Гамма-Тест»",
+                                "taxNumber": "7100000003"
+                            }
+                        }
+                    },
+                    {
+                        "source": "НОСТРОЙ",
+                        "numberInSRO": "56",
+                        "registrationDate": "2022-03-20T00:00:00",
+                        "status": "Включен",
+                        "sroHeadInfo": {
+                            "numberInStateRegister": "СРО-0002",
+                            "sroHeadCompany": {
+                                "companyId": "00000000-0000-0000-0000-000000000003",
+                                "captionName": "СРО «Бета-Тест»",
+                                "shortName": "Бета-Тест",
+                                "name": "СРО «Бета-Тест»",
+                                "taxNumber": "7100000002"
+                            }
+                        }
+                    }
+                ]
+            }
+        }
+    },
+    "commentRu": "Успешно"
+}

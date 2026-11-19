@@ -11,27 +11,38 @@ use Anzims\Globas\Client\CachedAccessTokenProvider;
 use Anzims\Globas\Client\HttpClientSettings;
 use Anzims\Globas\Client\HttpGlobasClient;
 use Anzims\Globas\Client\RequestThrottle;
+use Anzims\Globas\Console\DoctorCommand;
 use Anzims\Globas\Console\FixturesCommand;
 use Anzims\Globas\Console\WarmCommand;
 use Anzims\Globas\Contracts\AccessTokenProvider;
 use Anzims\Globas\Contracts\CompanyNameNormalizer;
 use Anzims\Globas\Contracts\GlobasClient;
 use Anzims\Globas\Contracts\LegalFormProvider;
+use Anzims\Globas\Contracts\LinkResolver;
+use Anzims\Globas\Livewire\ActivitiesBlock;
+use Anzims\Globas\Livewire\AddressesBlock;
 use Anzims\Globas\Livewire\ArbitrageBlock;
 use Anzims\Globas\Livewire\BalanceBlock;
+use Anzims\Globas\Livewire\CapitalBlock;
 use Anzims\Globas\Livewire\CompanyCardBlock;
 use Anzims\Globas\Livewire\CriteriaReportBlock;
 use Anzims\Globas\Livewire\EmployeesBlock;
+use Anzims\Globas\Livewire\EnforcementBlock;
 use Anzims\Globas\Livewire\FoundersBlock;
 use Anzims\Globas\Livewire\LeasingBlock;
 use Anzims\Globas\Livewire\ManagementBlock;
+use Anzims\Globas\Livewire\OrdersBlock;
 use Anzims\Globas\Livewire\RecommendedListsBlock;
+use Anzims\Globas\Livewire\SroBlock;
 use Anzims\Globas\Livewire\SubscriptionBlock;
 use Anzims\Globas\Livewire\SuspendedAccountsBlock;
+use Anzims\Globas\Livewire\TariffPeriodBlock;
 use Anzims\Globas\Sections\CompanyResolver;
+use Anzims\Globas\Support\ConfiguredLinkResolver;
 use Anzims\Globas\Support\LegalForms;
 use Anzims\Globas\Support\LegalFormsNormalizer;
 use Anzims\Globas\Support\NullLegalFormProvider;
+use Anzims\Globas\Support\NullLinkResolver;
 use Illuminate\Cache\CacheManager;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
@@ -63,16 +74,24 @@ final class GlobasServiceProvider extends ServiceProvider
      */
     private const LIVEWIRE_COMPONENTS = [
         'globas.company-card' => CompanyCardBlock::class,
+        'globas.addresses' => AddressesBlock::class,
+        'globas.activities' => ActivitiesBlock::class,
+        'globas.capital' => CapitalBlock::class,
         'globas.management' => ManagementBlock::class,
         'globas.employees' => EmployeesBlock::class,
         'globas.founders' => FoundersBlock::class,
         'globas.balance' => BalanceBlock::class,
         'globas.arbitrage' => ArbitrageBlock::class,
+        'globas.enforcement' => EnforcementBlock::class,
         'globas.recommended-lists' => RecommendedListsBlock::class,
         'globas.lizing' => LeasingBlock::class,
         'globas.criteria-report' => CriteriaReportBlock::class,
         'globas.suspended-accounts' => SuspendedAccountsBlock::class,
+        'globas.sro' => SroBlock::class,
+        // Служебные блоки: состояние учётной записи, а не карточка компании.
         'globas.subscription' => SubscriptionBlock::class,
+        'globas.tariff-period' => TariffPeriodBlock::class,
+        'globas.orders' => OrdersBlock::class,
     ];
 
     public function register(): void
@@ -82,6 +101,7 @@ final class GlobasServiceProvider extends ServiceProvider
         $this->registerBindings();
 
         $this->commands([
+            DoctorCommand::class,
             FixturesCommand::class,
             WarmCommand::class,
         ]);
@@ -123,6 +143,13 @@ final class GlobasServiceProvider extends ServiceProvider
         $this->app->singleton(HttpClientSettings::class, fn (): HttpClientSettings => HttpClientSettings::fromConfig());
 
         $this->app->bind(LegalFormProvider::class, NullLegalFormProvider::class);
+        $this->app->bind(LinkResolver::class, function (): LinkResolver {
+            $template = config('globas.links.company');
+
+            return is_string($template) && trim($template) !== ''
+                ? new ConfiguredLinkResolver($template)
+                : new NullLinkResolver;
+        });
 
         $this->app->singleton(LegalForms::class, fn (): LegalForms => new LegalForms(
             defaults: (array) require __DIR__.'/../resources/legal-forms.php',

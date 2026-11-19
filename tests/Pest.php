@@ -38,6 +38,16 @@ function companyRow(string $companyId = 'company-guid', array $overrides = []): 
 }
 
 /**
+ * Ответ CriteriaReport: нагрузка в корне под ключом criteriaReportFullInfo.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function criteriaResponse(array $data): mixed
+{
+    return Http::response(['criteriaReportFullInfo' => $data]);
+}
+
+/**
  * @param  array<string, mixed>  $data
  */
 function dataResponse(array $data): mixed

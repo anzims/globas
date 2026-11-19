@@ -11,45 +11,35 @@ use Anzims\Globas\Enums\Endpoint;
 use Anzims\Globas\Enums\SectionKey;
 use Anzims\Globas\Exceptions\GlobasException;
 use Anzims\Globas\GlobasManager;
+use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Computed;
+use Livewire\Component;
 
-final class SubscriptionBlock extends SectionBlock
+/**
+ * Подписка Глобаса — состояние учётной записи, а не данные компании.
+ * Показывается только на служебной странице приложения.
+ *
+ * `GetInfo` расходует остаток объектов подписки, поэтому компонент не делает
+ * запрос ни в mount(), ни в render(): только чтение кэша и явное «Обновить».
+ */
+final class SubscriptionBlock extends Component
 {
-    protected function sectionKey(): SectionKey
-    {
-        return SectionKey::Subscription;
-    }
+    public ?string $error = null;
 
-    protected function endpoint(): Endpoint
-    {
-        return Endpoint::SubscriptionInfo;
-    }
-
-    protected function blockKey(): string
-    {
-        return 'subscription';
-    }
-
-    protected function view(): string
-    {
-        return 'globas::livewire.subscription';
-    }
+    public bool $refreshed = false;
 
     /**
-     * Подписка живёт на уровне учётной записи, поэтому компании здесь нет
-     * и стандартная загрузка секции не подходит.
+     * Живой запрос: единственный путь получения и обновления данных.
      */
-    public function load(): void
+    public function refresh(): void
     {
         try {
-            $info = app(GlobasManager::class)->subscription();
+            app(GlobasManager::class)->refreshSubscription();
 
-            $this->state = $info->objectsRemaining === null && $info->tariffName === null
-                ? 'empty'
-                : 'ready';
             $this->error = null;
+            $this->refreshed = true;
+            unset($this->subscription);
         } catch (GlobasException $e) {
-            $this->state = 'error';
             $this->error = $e->getMessage();
         }
     }
@@ -57,12 +47,25 @@ final class SubscriptionBlock extends SectionBlock
     #[Computed]
     public function subscription(): ?SubscriptionInfo
     {
-        $result = app(SectionCache::class)->peek(new SectionRequest(
+        $result = app(SectionCache::class)->peek($this->request());
+
+        return $result->found ? SubscriptionInfo::fromArray($result->value) : null;
+    }
+
+    public function render(): View
+    {
+        /** @var view-string $view */
+        $view = 'globas::livewire.subscription';
+
+        return view($view);
+    }
+
+    private function request(): SectionRequest
+    {
+        return new SectionRequest(
             section: SectionKey::Subscription,
             endpoint: Endpoint::SubscriptionInfo,
             companyId: '',
-        ));
-
-        return $result->found ? SubscriptionInfo::fromArray($result->value) : null;
+        );
     }
 }

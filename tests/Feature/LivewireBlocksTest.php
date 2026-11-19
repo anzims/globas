@@ -17,6 +17,7 @@ function fakeCompany(): void
             'shortName' => 'ООО «Ромашка»',
             'status' => ['name' => 'Действующее'],
         ]),
+        '*ManagementByCredinform*' => dataResponse(['naturalPersonList' => []]),
         '*ManagementByUnifiedStateRegister*' => dataResponse([
             'managementList' => [
                 ['nameRu' => 'Иванов Иван Иванович', 'managementPosition' => 'ГЕНЕРАЛЬНЫЙ ДИРЕКТОР', 'beginDate' => '2019-01-10T00:00:00'],
@@ -73,6 +74,7 @@ it('блок работает отдельно: карточка и ССЧ', fun
 it('ошибка API показывается в блоке, а не летит исключением', function () {
     Http::fake(tokenResponse() + [
         '*SearchCompany*' => Http::response(['companyDataList' => [companyRow()]]),
+        '*ManagementByCredinform*' => dataResponse(['naturalPersonList' => []]),
         '*ManagementByUnifiedStateRegister*' => Http::response(['commentRu' => 'Сервис недоступен'], 503),
     ]);
 
@@ -95,6 +97,7 @@ it('компания не найдена — пустое состояние, а
 it('строки API экранируются', function () {
     Http::fake(tokenResponse() + [
         '*SearchCompany*' => Http::response(['companyDataList' => [companyRow()]]),
+        '*ManagementByCredinform*' => dataResponse(['naturalPersonList' => []]),
         '*ManagementByUnifiedStateRegister*' => dataResponse([
             'managementList' => [
                 ['nameRu' => '<script>alert(1)</script>', 'managementPosition' => 'ДИРЕКТОР'],
@@ -118,4 +121,86 @@ it('в snapshot блока нет сырых данных', function () {
     expect(strlen((string) $snapshot))->toBeLessThan(32768)
         ->and($snapshot)->not->toContain('managementList')
         ->and($snapshot)->not->toContain('Иванов');
+});
+
+it('архив руководителей приходит из Credinform', function () {
+    Http::fake(tokenResponse() + [
+        '*SearchCompany*' => Http::response(['companyDataList' => [companyRow()]]),
+        '*ManagementByUnifiedStateRegister*' => dataResponse([
+            'managementList' => [
+                ['nameRu' => 'Иванов Иван', 'managementPosition' => 'ГЕНЕРАЛЬНЫЙ ДИРЕКТОР'],
+            ],
+        ]),
+        '*ManagementByCredinform*' => dataResponse([
+            'naturalPersonList' => [
+                ['lastNameRu' => 'ПЕТРОВ', 'firstNameRu' => 'ПЁТР', 'managementPosition' => 'ДИРЕКТОР', 'endDate' => '2019-01-01T00:00:00'],
+            ],
+        ]),
+    ]);
+
+    Livewire::test(ManagementBlock::class, ['inn' => '7100000000', 'variant' => 'compact'])
+        ->call('load')
+        ->assertSee('Архив изменений руководителей', false)
+        ->assertSee('Петров Пётр');
+
+    expect(sentTimes('ManagementByCredinform'))->toBe(1);
+});
+
+it('пустой архив не рисует details', function () {
+    Http::fake(tokenResponse() + [
+        '*SearchCompany*' => Http::response(['companyDataList' => [companyRow()]]),
+        '*ManagementByUnifiedStateRegister*' => dataResponse([
+            'managementList' => [['nameRu' => 'Иванов Иван', 'managementPosition' => 'ДИРЕКТОР']],
+        ]),
+        '*ManagementByCredinform*' => dataResponse(['naturalPersonList' => []]),
+    ]);
+
+    Livewire::test(ManagementBlock::class, ['inn' => '7100000000', 'variant' => 'compact'])
+        ->call('load')
+        ->assertSee('Иванов Иван')
+        ->assertDontSee('Архив изменений руководителей', false);
+});
+
+it('закэшированный архив виден в первом HTML без запроса', function () {
+    Http::fake(tokenResponse() + [
+        '*SearchCompany*' => Http::response(['companyDataList' => [companyRow()]]),
+        '*ManagementByUnifiedStateRegister*' => dataResponse([
+            'managementList' => [['nameRu' => 'Иванов Иван', 'managementPosition' => 'ДИРЕКТОР']],
+        ]),
+        '*ManagementByCredinform*' => dataResponse([
+            'companyList' => [['nameRu' => 'ООО «УПРАВЛЯЮЩАЯ»', 'managementPosition' => 'УПРАВЛЯЮЩАЯ КОМПАНИЯ',
+                'beginDate' => '2020-01-01T00:00:00', 'endDate' => '2021-01-01T00:00:00']],
+        ]),
+    ]);
+
+    app(GlobasManager::class)->management('7100000000');
+    app(GlobasManager::class)->managementArchive('7100000000');
+    $archiveBefore = sentTimes('ManagementByCredinform');
+    $managementBefore = sentTimes('ManagementByUnifiedStateRegister');
+
+    Livewire::test(ManagementBlock::class, ['inn' => '7100000000', 'variant' => 'compact'])
+        ->assertSee('Архив изменений руководителей', false);
+
+    expect(sentTimes('ManagementByCredinform'))->toBe($archiveBefore)
+        ->and(sentTimes('ManagementByUnifiedStateRegister'))->toBe($managementBefore);
+});
+
+it('архив руководителей берётся и из истории ЕГРЮЛ', function () {
+    Http::fake(tokenResponse() + [
+        '*SearchCompany*' => Http::response(['companyDataList' => [companyRow()]]),
+        '*ManagementByUnifiedStateRegister*' => dataResponse([
+            'managementList' => [
+                ['nameRu' => 'Иванов Иван', 'managementPosition' => 'ГЕНЕРАЛЬНЫЙ ДИРЕКТОР', 'isMain' => true],
+                ['nameRu' => 'СИДОРОВ СИДОР', 'managementPosition' => 'ДИРЕКТОР', 'endDate' => '2019-01-01T00:00:00'],
+            ],
+        ]),
+        // Credinform пуст — архив должен прийти из истории ЕГРЮЛ.
+        '*ManagementByCredinform*' => dataResponse(['naturalPersonList' => []]),
+    ]);
+
+    Livewire::test(ManagementBlock::class, ['inn' => '7100000000', 'variant' => 'compact'])
+        ->call('load')
+        ->assertSee('Иванов Иван')
+        ->assertSee('Архив изменений руководителей', false)
+        ->assertSee('Сидоров Сидор');
 });

@@ -1,0 +1,67 @@
+{
+    "companiesData": {
+        "00000000-0000-0000-0000-000000000001": {
+            "baseCompanyInfo": {
+                "shortName": "ООО «Пример»"
+            },
+            "enforcementProceedings": {
+                "totalCount": 4,
+                "enforcementProceedingList": [
+                    {
+                        "number": "1/2026",
+                        "createDate": "2026-01-15T00:00:00",
+                        "subjectOfEnforcement": "Штраф гибдд",
+                        "amountOfDebt": 1500,
+                        "amountOfOutstandingDebt": 1500,
+                        "status": "Активно",
+                        "baliffDepartmentName": "ОСП по примерному району",
+                        "result": "Активно",
+                        "resultKey": "Active",
+                        "subjectOfEnforcementGroup": "Штрафы",
+                        "subjectOfEnforcementGroupKey": "Penalties"
+                    },
+                    {
+                        "number": "2/2026",
+                        "createDate": "2026-02-01T00:00:00",
+                        "subjectOfEnforcement": "Взыскание налогов и сборов, включая пени",
+                        "amountOfDebt": 5000,
+                        "amountOfOutstandingDebt": 2500,
+                        "status": "Активно",
+                        "baliffDepartmentName": "ОСП по примерному району",
+                        "result": "Активно",
+                        "resultKey": "Active",
+                        "subjectOfEnforcementGroup": "Исполнения в бюджет",
+                        "subjectOfEnforcementGroupKey": "TaxesAndFeesToBudget"
+                    },
+                    {
+                        "number": "3/2025",
+                        "createDate": "2025-12-01T00:00:00",
+                        "subjectOfEnforcement": "Наложение ареста",
+                        "amountOfDebt": 750,
+                        "amountOfOutstandingDebt": 750,
+                        "status": "Активно",
+                        "baliffDepartmentName": "ОСП по примерному району",
+                        "result": "Активно",
+                        "resultKey": "Active",
+                        "subjectOfEnforcementGroup": "Прочее",
+                        "subjectOfEnforcementGroupKey": "Other"
+                    },
+                    {
+                        "number": "4/2024",
+                        "createDate": "2024-05-05T00:00:00",
+                        "subjectOfEnforcement": "Штраф иного органа",
+                        "amountOfDebt": 10000,
+                        "status": "Завершено 10.10.2024",
+                        "baliffDepartmentName": "ОСП по примерному району",
+                        "result": "Завершено",
+                        "resultKey": "Terminated",
+                        "subjectOfEnforcementGroup": "Штрафы",
+                        "subjectOfEnforcementGroupKey": "Penalties"
+                    }
+                ]
+            }
+        }
+    },
+    "commentRu": "Успешно",
+    "commentEn": "Success"
+}

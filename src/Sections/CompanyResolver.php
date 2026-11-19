@@ -13,6 +13,9 @@ use Anzims\Globas\Enums\Endpoint;
 use Anzims\Globas\Enums\RegistrationNumberType;
 use Anzims\Globas\Exceptions\GlobasException;
 use Anzims\Globas\Support\Values;
+use Illuminate\Contracts\Cache\Lock;
+use Illuminate\Contracts\Cache\LockProvider;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Cache\Repository;
 
 /**
@@ -48,6 +51,38 @@ final class CompanyResolver
             return $this->fromCache($cached);
         }
 
+        $lock = $this->lock($key);
+
+        if ($lock === null) {
+            return $this->fetch($key, $number, $type, $country, $language);
+        }
+
+        try {
+            // Пока один блок ходит в поиск, остальные ждут и получают его результат.
+            return $lock->block(15, function () use ($key, $number, $type, $country, $language): CompanyLookupResult {
+                $cached = $this->cache->get($key);
+
+                if (is_array($cached)) {
+                    return $this->fromCache($cached);
+                }
+
+                return $this->fetch($key, $number, $type, $country, $language);
+            });
+        } catch (LockTimeoutException) {
+            return $this->fetch($key, $number, $type, $country, $language);
+        }
+    }
+
+    /**
+     * Поиск компании и запись результата в кэш.
+     */
+    private function fetch(
+        string $key,
+        string $number,
+        RegistrationNumberType $type,
+        Country $country,
+        string $language,
+    ): CompanyLookupResult {
         try {
             $payload = $this->client->raw(Endpoint::SearchCompany, [
                 'language' => $language,
@@ -81,6 +116,23 @@ final class CompanyResolver
         $this->cache->put($key, ['status' => 'found', 'data' => $row], max(60, $this->ttl[0]));
 
         return CompanyLookupResult::found($identity);
+    }
+
+    /**
+     * Блокировка резолва: при холодном кэше параллельные блоки делают один запрос.
+     * Если хранилище кэша не поддерживает блокировки — работаем без них.
+     */
+    private function lock(string $key): ?Lock
+    {
+        try {
+            $store = $this->cache->getStore();
+
+            return $store instanceof LockProvider
+                ? $store->lock($key.':resolve', 10)
+                : null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**

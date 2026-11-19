@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Anzims\Globas\Client;
 
 use Anzims\Globas\Contracts\AccessTokenProvider;
+use Anzims\Globas\Data\TokenInfo;
 use Anzims\Globas\Enums\Endpoint;
 use Anzims\Globas\Exceptions\AuthenticationException;
 use Anzims\Globas\Exceptions\InvalidResponseException;
@@ -14,6 +15,7 @@ use Illuminate\Contracts\Cache\LockProvider;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
+use Illuminate\Support\Carbon;
 
 /**
  * Токен доступа: кэш с детерминированным TTL и локом на одновременный вход.
@@ -53,7 +55,13 @@ final class CachedAccessTokenProvider implements AccessTokenProvider
             }
 
             $token = $this->fetch();
-            $this->cache->put($this->cacheKey, $token, max(60, $this->ttl));
+            $ttl = max(60, $this->ttl);
+
+            $this->cache->put($this->cacheKey, $token, $ttl);
+            $this->cache->put($this->metaKey(), [
+                'receivedAt' => Carbon::now()->toIso8601String(),
+                'expiresAt' => Carbon::now()->addSeconds($ttl)->toIso8601String(),
+            ], $ttl);
 
             return $token;
         };
@@ -72,6 +80,26 @@ final class CachedAccessTokenProvider implements AccessTokenProvider
     public function forget(): void
     {
         $this->cache->forget($this->cacheKey);
+        $this->cache->forget($this->metaKey());
+    }
+
+    public function status(): ?TokenInfo
+    {
+        $meta = $this->cache->get($this->metaKey());
+
+        if (! is_array($meta)) {
+            return null;
+        }
+
+        return TokenInfo::between(
+            Values::date($meta['receivedAt'] ?? null),
+            Values::date($meta['expiresAt'] ?? null),
+        );
+    }
+
+    private function metaKey(): string
+    {
+        return $this->cacheKey.':meta';
     }
 
     private function fetch(): string

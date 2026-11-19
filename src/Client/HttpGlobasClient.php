@@ -46,7 +46,7 @@ final class HttpGlobasClient implements GlobasClient
             'country' => $this->country,
         ];
 
-        // Служебные секции (подписка) — без компании.
+        // Служебные секции (подписка, заказы, тарифный период) — без компании.
         if ($request->companyId !== '') {
             $base['companyId'] = $request->companyId;
         }
@@ -139,14 +139,20 @@ final class HttpGlobasClient implements GlobasClient
             'proxy' => $this->settings->proxy,
         ], fn (mixed $value): bool => $value !== null);
 
-        return $this->http
+        $request = $this->http
             ->withOptions($options)
             ->withHeaders([
                 'accessKey' => $token,
                 'Accept' => 'application/json',
                 'Content-Type' => 'application/json',
-            ])
-            ->post($endpoint->url($this->baseUrl, $this->apiVersion), $body);
+            ]);
+
+        $url = $endpoint->url($this->baseUrl, $this->apiVersion);
+
+        // Подписка — GET без тела; POST на эти пути API не принимает.
+        return $endpoint->httpMethod() === 'GET'
+            ? $request->get($url)
+            : $request->post($url, $body);
     }
 
     private function isRetryableFailure(Response $response): bool
@@ -189,8 +195,32 @@ final class HttpGlobasClient implements GlobasClient
             throw new InvalidResponseException('Глобас: '.$endpoint->value.' — ответ не JSON');
         }
 
+        $payloadKey = $endpoint->payloadKey();
+
+        if ($payloadKey !== null) {
+            $payload = $json[$payloadKey] ?? null;
+
+            // 200 без полезной нагрузки — пустая секция, а не ошибка:
+            // так приходят, например, ИП и компании без данных раздела.
+            if ($payload === null) {
+                return [];
+            }
+
+            if (! is_array($payload)) {
+                throw new InvalidResponseException(
+                    'Глобас: '.$endpoint->value.' — в ответе нет ключа '.$payloadKey,
+                );
+            }
+
+            return $payload;
+        }
+
         if ($endpoint->envelope() === Envelope::Data) {
             $data = $json['data'] ?? null;
+
+            if ($data === null) {
+                return [];
+            }
 
             if (! is_array($data)) {
                 throw new InvalidResponseException('Глобас: '.$endpoint->value.' — в ответе нет data');

@@ -6,6 +6,7 @@ namespace Anzims\Globas\Livewire;
 
 use Anzims\Globas\Livewire\Concerns\LoadsSection;
 use Illuminate\Contracts\View\View;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 
 /**
@@ -16,8 +17,17 @@ abstract class SectionBlock extends Component
 {
     use LoadsSection;
 
-    public function mount(string $inn, ?string $numberType = null): void
+    /**
+     * Вид блока: `cards` (карточки) или `compact` (строка таблицы),
+     * для правой колонки — `summary`.
+     */
+    #[Locked]
+    public string $variant = 'cards';
+
+    public function mount(string $inn, ?string $numberType = null, string $variant = 'cards'): void
     {
+        $this->variant = $variant;
+
         if (! $this->isEnabled()) {
             $this->inn = $inn;
             $this->numberType = $numberType;

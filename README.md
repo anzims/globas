@@ -93,9 +93,16 @@ php artisan globas:fixtures --inn=7700000000 --out=tests/Fixtures
 
 ## Блоки
 
-Все блоки включаются и выключаются в `config('globas.blocks.enabled')`. Диагностическая
-`subscription` выключена по умолчанию: она показывает состояние учётной записи
-(`objectsRemaining`, тариф), а не данные компании.
+Все блоки карточки включаются и выключаются в `config('globas.blocks.enabled')`.
+Служебные компоненты `globas.subscription`, `globas.tariff-period` и `globas.orders`
+в этот список не входят: они показывают состояние учётной записи — подписку, остаток
+объектов, тарифный период и заказы, — а не данные компании, и выводятся только на
+служебной странице приложения. Подписку нельзя случайно включить в карточке:
+её больше нет в `blocks.enabled`.
+
+`globas.subscription` запрашивает `Subscription/GetInfo` только по кнопке: этот
+эндпоинт расходует остаток объектов подписки. `Subscription/GetInfo` и
+`Subscription/GetCompaniesTariffPeriod` принимают только GET — POST на них не проходит.
 
 ```blade
 <x-globas::board>
@@ -103,6 +110,7 @@ php artisan globas:fixtures --inn=7700000000 --out=tests/Fixtures
     <livewire:globas.founders :inn="$inn" />
     <livewire:globas.balance :inn="$inn" />
     <livewire:globas.arbitrage :inn="$inn" />
+    <livewire:globas.enforcement :inn="$inn" />
     <livewire:globas.recommended-lists :inn="$inn" />
     <livewire:globas.lizing :inn="$inn" />
     <livewire:globas.criteria-report :inn="$inn" />
@@ -154,14 +162,28 @@ https://globas.credinform.ru/ru-RU/settings/reports; системный «Кри
 php artisan globas:fixtures --inn=… --out=tests/Fixtures
 ```
 
-Тестовые ИНН хранятся локально в `.test-data.local.php` в корне пакета. Файл в
-`.gitignore` и в репозиторий не попадает; без него команда работает с `--inn`:
+Тестовые записи хранятся локально в `.test-data.local.php` в корне пакета (файл в
+`.gitignore`). Одна запись — один контрагент, `attributes` расширяются без изменения
+схемы (сейчас `opf`, дальше — `resident`, `ak` и т. п.):
+
+```php
+return ['companies' => [
+    ['inn' => '…', 'name' => 'ООО "…"', 'attributes' => ['opf' => 'ooo']],
+]];
+```
+
+Выборка: без аргументов — список записей, разные опции складываются по И, внутри
+опции — по ИЛИ.
 
 ```bash
-php artisan globas:fixtures              # первый номер из локального файла
-php artisan globas:fixtures --all        # все номера из локального файла
-php artisan globas:fixtures --inn=…      # конкретный номер
+php artisan globas:fixtures              # что есть в локальном файле
+php artisan globas:fixtures --all        # все записи
+php artisan globas:fixtures --inn=…      # по номеру (можно повторять)
+php artisan globas:fixtures --opf=ooo    # по attributes.opf
+php artisan globas:fixtures --attr=ak    # по признаку (можно повторять)
 ```
+
+Запись с `opf=ooo` и `ak=true` попадёт и в `--opf=ooo`, и в `--attr=ak`.
 
 ## Стили
 
@@ -183,3 +205,11 @@ php artisan globas:fixtures --inn=…      # конкретный номер
 ## Лицензия
 
 MIT. См. [LICENSE](LICENSE).
+
+## Бродкаст (опционально)
+
+Пакет не требует broadcasting и не регистрирует каналы: блоки грузятся лениво
+(`wire:init`) и кэшируются, поэтому работают без Reverb. Если приложение
+настроит Reverb, в будущем можно публиковать события обновления секций —
+идентификатор компании для этого не нужен, событие адресуется странице/компании
+на стороне приложения.

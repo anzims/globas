@@ -11,6 +11,7 @@ enum Endpoint: string
 {
     case AccessKey = 'api/Authorization/GetAccessKey';
     case SearchCompany = 'api/Search/SearchCompany';
+    // Секции по ключу (`sectionKeyList`); исполнительные производства и СРО есть только здесь.
     case GetCompaniesSections = 'api/CompanySection/GetCompaniesSections';
 
     case BasicInformation = 'api/CompanyInformation/BasicInformation';
@@ -37,6 +38,17 @@ enum Endpoint: string
     case SubscriptionInfo = 'api/Subscription/GetInfo';
     case SubscriptionTariffPeriod = 'api/Subscription/GetCompaniesTariffPeriod';
 
+    /**
+     * Ключ полезной нагрузки в корне ответа, если API кладёт её не в `data`.
+     */
+    public function payloadKey(): ?string
+    {
+        return match ($this) {
+            self::CriteriaReport => 'criteriaReportFullInfo',
+            default => null,
+        };
+    }
+
     public function envelope(): Envelope
     {
         return match ($this) {
@@ -46,7 +58,8 @@ enum Endpoint: string
             self::OrderList,
             self::PutArrestsOfAccounts,
             self::SubscriptionInfo,
-            self::SubscriptionTariffPeriod => Envelope::Root,
+            self::SubscriptionTariffPeriod,
+            self::CriteriaReport => Envelope::Root,
             default => Envelope::Data,
         };
     }
@@ -65,6 +78,19 @@ enum Endpoint: string
     public function requiresToken(): bool
     {
         return $this !== self::AccessKey;
+    }
+
+    /**
+     * Служебные эндпоинты подписки принимают только GET и не имеют тела:
+     * POST на них отвечает 405. Остальные — POST с JSON-телом.
+     */
+    public function httpMethod(): string
+    {
+        return match ($this) {
+            self::SubscriptionInfo,
+            self::SubscriptionTariffPeriod => 'GET',
+            default => 'POST',
+        };
     }
 
     public function url(string $baseUrl, string $apiVersion = '1.9'): string
