@@ -38,6 +38,7 @@ use Anzims\Globas\Livewire\SroBlock;
 use Anzims\Globas\Livewire\SubscriptionBlock;
 use Anzims\Globas\Livewire\SuspendedAccountsBlock;
 use Anzims\Globas\Livewire\TariffPeriodBlock;
+use Anzims\Globas\Livewire\TaxRegimeBlock;
 use Anzims\Globas\Sections\CompanyResolver;
 use Anzims\Globas\Support\ConfiguredLinkResolver;
 use Anzims\Globas\Support\LegalForms;
@@ -90,6 +91,7 @@ final class GlobasServiceProvider extends ServiceProvider
         'globas.suspended-accounts' => SuspendedAccountsBlock::class,
         'globas.sro' => SroBlock::class,
         'globas.licenses' => LicensesBlock::class,
+        'globas.tax-regime' => TaxRegimeBlock::class,
         // Служебные блоки: состояние учётной записи, а не карточка компании.
         'globas.subscription' => SubscriptionBlock::class,
         'globas.tariff-period' => TariffPeriodBlock::class,

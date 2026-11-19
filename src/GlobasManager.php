@@ -29,6 +29,7 @@ use Anzims\Globas\Data\SectionRequest;
 use Anzims\Globas\Data\SubscriptionInfo;
 use Anzims\Globas\Data\SuspendedAccounts;
 use Anzims\Globas\Data\TariffPeriod;
+use Anzims\Globas\Data\TaxRegime;
 use Anzims\Globas\Enums\Country;
 use Anzims\Globas\Enums\Endpoint;
 use Anzims\Globas\Enums\OrderPeriod;
@@ -220,6 +221,16 @@ final class GlobasManager
         $data = $this->section(SectionKey::Licenses, Endpoint::Licenses, $number, $type, ['limit' => 500]);
 
         return $data === null ? null : Licenses::fromArray($data);
+    }
+
+    /**
+     * Налоговый режим по открытым данным ФНС.
+     */
+    public function taxRegime(string $number, RegistrationNumberType $type = RegistrationNumberType::Tax): ?TaxRegime
+    {
+        $data = $this->section(SectionKey::TaxRegime, Endpoint::FederalTaxServiceOpenData, $number, $type);
+
+        return $data === null ? null : TaxRegime::fromArray($data);
     }
 
     /**

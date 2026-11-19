@@ -32,6 +32,7 @@ enum Endpoint: string
     case EnforcementProceedings = 'api/CompanyInformation/EnforcementProceedings';
     case Sro = 'api/CompanyInformation/SRO';
     case Licenses = 'api/CompanyInformation/Licenses';
+    case FederalTaxServiceOpenData = 'api/CompanyInformation/FederalTaxServiceOpenData';
 
     case CriteriaReport = 'api/Report/CriteriaReport/GetData';
 

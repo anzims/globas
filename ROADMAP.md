@@ -33,7 +33,10 @@
   (`CompanySection/GetCompaniesSections`, `sectionKeyList: [GetSRO]`;
   `sroInfo.sroMemberList[]` — `status`, `sroHeadInfo.sroHeadCompany`),
   блок `globas.sro`: перечень СРО по строкам, действующие выше и обычным цветом.
-
+- Налоговый режим: `CompanyInformation/FederalTaxServiceOpenData`, только срез
+  `specialTaxRegimeList` по максимальной `dataDate` (УСН + ПСН, дата), отсутствие
+  ключа — ОСНО; блок `globas.tax-regime`. Остальные ряды ФНС сохранены в DTO,
+  отдельный блок по годам — позже.
 
 - Правило плашки «Информация о распределении полномочий отсутствует в ЕГРЮЛ» уточняется
   у Credinform: отдельного признака в API нет, сейчас работает эвристика по пустой

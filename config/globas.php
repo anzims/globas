@@ -161,6 +161,7 @@ return [
             'enforcement' => true,
             'sro' => true,
             'licenses' => true,
+            'tax_regime' => true,
             'recommended_lists' => true,
             'lizing' => true,
             'criteria_report' => true,

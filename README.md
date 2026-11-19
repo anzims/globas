@@ -116,6 +116,7 @@ php artisan globas:fixtures --inn=7700000000 --out=tests/Fixtures
     <livewire:globas.criteria-report :inn="$inn" />
     <livewire:globas.suspended-accounts :inn="$inn" />
     <livewire:globas.licenses :inn="$inn" />
+    <livewire:globas.tax-regime :inn="$inn" />
 </x-globas::board>
 ```
 
@@ -127,6 +128,10 @@ php artisan globas:fixtures --inn=7700000000 --out=tests/Fixtures
   действующие лицензии; запрос идёт с `limit: 500`. У бессрочных лицензий нет
   ключа `endDate`, `licenseAreaList` и `issuingAuthority` могут отсутствовать.
   Нет ключа `data` — состояние «данных нет», пустой `licenseList` — «лицензий нет».
+- `globas.tax-regime` — `CompanyInformation/FederalTaxServiceOpenData`. На главной
+  только строка режима: берётся срез `specialTaxRegimeList` с максимальной
+  `dataDate`, имена склеиваются через « + », дата показывается рядом. Отсутствие
+  спецрежима — «ОСНО (по данным ФНС)»: отдельного признака в ответе нет.
 
 ## Заказы и прогрев
 
