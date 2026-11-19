@@ -1,9 +1,20 @@
 @php
     $people = $section->current();
+    $fromArchive = $people === [];
+
+    // Текущий руководитель из ЕГРЮЛ пуст — показываем данные Credinform.
+    if ($people === []) {
+        $people = $archive?->currentPeople() ?? [];
+    }
+
     $denied = __('globas::globas.management.access_denied');
     $legalForms = app(\Anzims\Globas\Support\LegalForms::class);
 
     $archiveRows = \Anzims\Globas\Support\ManagementArchiveRows::build($section, $archive);
+
+    $showNotice = config('globas.blocks.management.no_distribution_notice', true)
+        && $section->showsNoDistributionNotice()
+        && ! ($fromArchive && $people !== []);
 @endphp
 
 @if (! ($section->isEmpty() && ($isEntrepreneur ?? false)))
@@ -32,7 +43,7 @@
                     </div>
                 @endforeach
 
-                @if (config('globas.blocks.management.no_distribution_notice', true) && $section->showsNoDistributionNotice())
+                @if ($showNotice)
                     <div class="text-gray-400">{{ __('globas::globas.management.no_distribution') }}</div>
                 @endif
 
@@ -42,17 +53,25 @@
 
                         @foreach ($archiveRows as $row)
                             @php
-                                $name = $row['isCompany']
-                                    ? $legalForms->normalize((string) $row['name'])->shortName
-                                    : \Anzims\Globas\Support\NameCase::convert($row['name']);
+                                if ($row['denied']) {
+                                    $name = null;
+                                } else {
+                                    $name = $row['isCompany']
+                                        ? $legalForms->normalize((string) $row['name'])->shortName
+                                        : \Anzims\Globas\Support\NameCase::convert($row['name']);
+                                }
                                 $period = \Anzims\Globas\Support\Format::period($row['begin'], $row['end']);
                             @endphp
                             <div class="py-0.5 text-gray-600">
-                                <span class="font-bold">{{ $name ?? 'Не указан' }}</span>
-                                {{ mb_strtolower($row['position'] ?? 'должность не указана') }}
-                                @if ($period){{ $period }}@endif
-                                @if ($row['tax'])
-                                    <span class="text-gray-500">{{ $row['tax'] }}</span>
+                                @if ($row['denied'])
+                                    {{ $denied }}
+                                @else
+                                    <span class="font-bold">{{ $name ?? 'Не указан' }}</span>
+                                    {{ mb_strtolower($row['position'] ?? 'должность не указана') }}
+                                    @if ($period){{ $period }}@endif
+                                    @if ($row['tax'])
+                                        <span class="text-gray-500">(ИНН {{ $row['tax'] }})</span>
+                                    @endif
                                 @endif
                             </div>
                         @endforeach

@@ -48,3 +48,49 @@ it('ЕГРЮЛ: должность строкой, isMain определяет �
         'isMain' => true,
     ])->isCurrent())->toBeTrue();
 });
+
+it('Credinform: действующие без даты окончания отделены от истории', function () {
+    $archive = ManagementArchive::fromArray([
+        'naturalPersonList' => [
+            [
+                'lastNameRu' => 'ИВАНОВ',
+                'firstNameRu' => 'ИВАН',
+                'isMain' => true,
+                'appointmentDate' => '2024-01-01T00:00:00',
+                'managementPosition' => ['name' => 'ДИРЕКТОР'],
+                'taxNumber' => '000000000000',
+            ],
+            [
+                'lastNameRu' => 'ПЕТРОВ',
+                'firstNameRu' => 'ПЁТР',
+                'beginDate' => '2010-01-01T00:00:00',
+                'endDate' => '2019-01-01T00:00:00',
+                'managementPosition' => ['name' => 'РУКОВОДИТЕЛЬ'],
+            ],
+        ],
+        'companyList' => [
+            [
+                'nameRu' => 'ООО «УПРАВЛЯЮЩАЯ»',
+                'managementPosition' => ['name' => 'УПРАВЛЯЮЩАЯ КОМПАНИЯ'],
+            ],
+        ],
+    ]);
+
+    $current = $archive->currentPeople();
+
+    expect($archive->items)->toHaveCount(1)
+        ->and($current)->toHaveCount(2)
+        ->and($current[0]->name)->toBe('ИВАНОВ ИВАН')
+        ->and($current[0]->position)->toBe('ДИРЕКТОР')
+        ->and($current[0]->isCurrent())->toBeTrue()
+        ->and($current[0]->beginDate?->format('Y-m-d'))->toBe('2024-01-01')
+        ->and($current[1]->isCompany)->toBeTrue()
+        ->and($archive->isEmpty())->toBeFalse();
+});
+
+it('пустой архив Credinform пуст и по действующим', function () {
+    $archive = ManagementArchive::fromArray(['naturalPersonList' => [], 'companyList' => []]);
+
+    expect($archive->isEmpty())->toBeTrue()
+        ->and($archive->currentPeople())->toBe([]);
+});

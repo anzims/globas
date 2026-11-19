@@ -74,7 +74,7 @@ final readonly class Management
         }
 
         foreach ($this->items as $person) {
-            if ($person->endDate === null && ($person->position === null || trim($person->position) === '')) {
+            if ($person->isCurrent() && ($person->position === null || trim($person->position) === '')) {
                 return true;
             }
         }

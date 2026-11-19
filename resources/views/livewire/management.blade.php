@@ -22,6 +22,15 @@
                 <x-sat::skeleton shape="text" class="w-1/2" />
             </div>
         @endif
+    @elseif ($state === 'empty' && $error === null)
+        {{-- Секция пуста: пустой DTO, чтобы сработали правила вида (плашка или
+             скрытие у ИП). Архив Credinform при этом не теряется. --}}
+        <x-globas::management
+            :section="new \Anzims\Globas\Data\Management"
+            :archive="$this->archive"
+            :variant="$variant"
+            :is-entrepreneur="$this->isEntrepreneur"
+        />
     @elseif ($variant === 'summary')
     @elseif ($variant === 'cards')
         <x-sat::card :title="$title">

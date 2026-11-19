@@ -1,7 +1,19 @@
 @php
     $current = $section->current();
+    $fromArchive = $current === [];
+
+    // Текущий руководитель из ЕГРЮЛ пуст — показываем данные Credinform.
+    if ($current === []) {
+        $current = $archive?->currentPeople() ?? [];
+    }
+
     $archiveItems = \Anzims\Globas\Support\ManagementArchiveRows::build($section, $archive);
     $legalForms = app(\Anzims\Globas\Support\LegalForms::class);
+    $denied = __('globas::globas.management.access_denied');
+
+    $showNotice = config('globas.blocks.management.no_distribution_notice', true)
+        && $section->showsNoDistributionNotice()
+        && ! ($fromArchive && $current !== []);
 @endphp
 
 @if (! ($section->isEmpty() && ($isEntrepreneur ?? false)))
@@ -10,7 +22,7 @@
         @foreach ($current as $person)
             <div class="grid gap-0.5">
                 @if ($person->isAccessDenied)
-                    <p class="text-ui-sm text-gray-400">{{ __('globas::globas.management.access_denied') }}</p>
+                    <p class="text-ui-sm text-gray-400">{{ $denied }}</p>
                 @else
                     <p class="text-ui-sm font-medium">
                         {{ ($person->isCompany ? $person->name : \Anzims\Globas\Support\NameCase::convert($person->name)) ?? 'Не указан' }}
@@ -33,7 +45,7 @@
             </div>
         @endforeach
 
-        @if (config('globas.blocks.management.no_distribution_notice', true) && $section->showsNoDistributionNotice())
+        @if ($showNotice)
             <p class="text-ui-sm text-gray-400">{{ __('globas::globas.management.no_distribution') }}</p>
         @endif
 
@@ -44,18 +56,26 @@
                 <div class="mt-2 grid gap-3">
                     @foreach ($archiveItems as $row)
                         @php
-                            $name = $row['isCompany']
-                                ? $legalForms->normalize((string) $row['name'])->shortName
-                                : \Anzims\Globas\Support\NameCase::convert($row['name']);
+                            if ($row['denied']) {
+                                $name = null;
+                            } else {
+                                $name = $row['isCompany']
+                                    ? $legalForms->normalize((string) $row['name'])->shortName
+                                    : \Anzims\Globas\Support\NameCase::convert($row['name']);
+                            }
                             $period = \Anzims\Globas\Support\Format::period($row['begin'], $row['end']);
                         @endphp
                         <div class="grid gap-0.5">
-                            <p class="text-ui-sm">
-                                <span class="font-bold">{{ $name ?? 'Не указан' }}</span>
-                                {{ mb_strtolower($row['position'] ?? 'должность не указана') }}
-                                @if ($period){{ $period }}@endif
-                                @if ($row['tax']){{ $row['tax'] }}@endif
-                            </p>
+                            @if ($row['denied'])
+                                <p class="text-ui-sm text-gray-400">{{ $denied }}</p>
+                            @else
+                                <p class="text-ui-sm">
+                                    <span class="font-bold">{{ $name ?? 'Не указан' }}</span>
+                                    {{ mb_strtolower($row['position'] ?? 'должность не указана') }}
+                                    @if ($period){{ $period }}@endif
+                                    @if ($row['tax'])· ИНН {{ $row['tax'] }}@endif
+                                </p>
+                            @endif
                         </div>
                     @endforeach
                 </div>
