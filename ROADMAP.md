@@ -20,7 +20,7 @@
   (плоский `companyIdList` без дат и без аргументов) отвечают только на GET;
   `Order/GetList` — `orderList[]` с `orderType`, `orderStatus`, `orderDate`, `companyId`.
   Блоки `globas.subscription`, `globas.tariff-period`, `globas.orders` — вне
-  `blocks.enabled`, для служебной страницы приложения.
+  `blocks.enabled`, для служебной страницы пакета (`globas.service-page`).
 - Остальные секции — по мере подтверждения форм ответов.
 - Учредители: формы четырёх списков подтверждены на живом ключе
   (`naturalPersonList`, `companyList`, `legalEntityList`, `otherList`).
@@ -33,6 +33,10 @@
   (`CompanySection/GetCompaniesSections`, `sectionKeyList: [GetSRO]`;
   `sroInfo.sroMemberList[]` — `status`, `sroHeadInfo.sroHeadCompany`),
   блок `globas.sro`: перечень СРО по строкам, действующие выше и обычным цветом.
+- Лицензии: `CompanyInformation/Licenses`, форма снята на живом ключе
+  (`licenseList[]` + `totalCount`; `endDate` отсутствует у бессрочных,
+  `licenseAreaList` и `issuingAuthority` могут отсутствовать), блок
+  `globas.licenses`: сводка действующих и первые записи.
 - Налоговый режим: `CompanyInformation/FederalTaxServiceOpenData`, только срез
   `specialTaxRegimeList` по максимальной `dataDate` (УСН + ПСН, дата), отсутствие
   ключа — ОСНО; блок `globas.tax-regime`. Остальные ряды ФНС сохранены в DTO,

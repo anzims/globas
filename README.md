@@ -97,12 +97,34 @@ php artisan globas:fixtures --inn=7700000000 --out=tests/Fixtures
 Служебные компоненты `globas.subscription`, `globas.tariff-period` и `globas.orders`
 в этот список не входят: они показывают состояние учётной записи — подписку, остаток
 объектов, тарифный период и заказы, — а не данные компании, и выводятся только на
-служебной странице приложения. Подписку нельзя случайно включить в карточке:
-её больше нет в `blocks.enabled`.
+служебной странице пакета (`globas.service-page`). Подписку нельзя случайно
+включить в карточке: её больше нет в `blocks.enabled`.
 
 `globas.subscription` запрашивает `Subscription/GetInfo` только по кнопке: этот
 эндпоинт расходует остаток объектов подписки. `Subscription/GetInfo` и
 `Subscription/GetCompaniesTariffPeriod` принимают только GET — POST на них не проходит.
+
+## Служебная страница аккаунта
+
+Страница состояния учётной записи живёт в пакете: компонент `globas.service-page`
+показывает подписку, тарифный период, заказы и сроки токена (сам токен не
+выводится). Приложение оставляет только маршрут:
+
+```php
+Route::livewire('globas-service', \Anzims\Globas\Livewire\ServicePage::class)
+    ->middleware(['auth', 'verified'])
+    ->name('globas.service');
+```
+
+Layout берётся из конфига — пакет не знает об оформлении приложения:
+
+```dotenv
+GLOBAS_SERVICE_LAYOUT=layouts.app
+```
+
+`config('globas.service_page.layout')` по умолчанию `layouts.app`. Ссылка на
+тестовую страницу показывается, только если приложение зарегистрировало маршрут
+`globas.test`.
 
 ```blade
 <x-globas::board>
@@ -124,7 +146,7 @@ php artisan globas:fixtures --inn=7700000000 --out=tests/Fixtures
 
 ## Блоки приоритета 1
 
-Блоки карточки контрагента, у каждого — компактный и карточный вид:
+Четыре блока карточки контрагента, у каждого — компактный и карточный вид:
 
 - `globas.licenses` — `CompanyInformation/Licenses`. По умолчанию API отдаёт только
   действующие лицензии; запрос идёт с `limit: 500`. У бессрочных лицензий нет

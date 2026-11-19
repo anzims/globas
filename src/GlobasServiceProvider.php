@@ -36,6 +36,7 @@ use Anzims\Globas\Livewire\LicensesBlock;
 use Anzims\Globas\Livewire\ManagementBlock;
 use Anzims\Globas\Livewire\OrdersBlock;
 use Anzims\Globas\Livewire\RecommendedListsBlock;
+use Anzims\Globas\Livewire\ServicePage;
 use Anzims\Globas\Livewire\SroBlock;
 use Anzims\Globas\Livewire\SubscriptionBlock;
 use Anzims\Globas\Livewire\SuspendedAccountsBlock;
@@ -100,6 +101,7 @@ final class GlobasServiceProvider extends ServiceProvider
         'globas.subscription' => SubscriptionBlock::class,
         'globas.tariff-period' => TariffPeriodBlock::class,
         'globas.orders' => OrdersBlock::class,
+        'globas.service-page' => ServicePage::class,
     ];
 
     public function register(): void
