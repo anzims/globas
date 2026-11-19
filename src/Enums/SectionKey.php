@@ -31,6 +31,8 @@ enum SectionKey: string
     case Sro = 'sro';
     case Licenses = 'licenses';
     case TaxRegime = 'tax_regime';
+    case Bankruptcy = 'bankruptcy';
+    case BankruptcyKommersant = 'bankruptcy_kommersant';
 
     /**
      * Ключ TTL в `config('globas.cache.ttl')`.

@@ -11,6 +11,7 @@ use Anzims\Globas\Data\Addresses;
 use Anzims\Globas\Data\Arbitrage;
 use Anzims\Globas\Data\ArrestsOrderResult;
 use Anzims\Globas\Data\BalanceSheets;
+use Anzims\Globas\Data\BankruptcyNotifications;
 use Anzims\Globas\Data\BasicInformation;
 use Anzims\Globas\Data\CapitalHistory;
 use Anzims\Globas\Data\CompanyLookupResult;
@@ -231,6 +232,32 @@ final class GlobasManager
         $data = $this->section(SectionKey::TaxRegime, Endpoint::FederalTaxServiceOpenData, $number, $type);
 
         return $data === null ? null : TaxRegime::fromArray($data);
+    }
+
+    /**
+     * Сообщения о банкротстве, где компания — должник.
+     */
+    public function bankruptcy(string $number, RegistrationNumberType $type = RegistrationNumberType::Tax): ?BankruptcyNotifications
+    {
+        $data = $this->section(SectionKey::Bankruptcy, Endpoint::NotificationsBankruptcy, $number, $type, [
+            'sideGroups' => BankruptcyNotifications::DEBTOR_SIDE_GROUPS,
+            'limit' => 500,
+        ]);
+
+        return $data === null ? null : BankruptcyNotifications::fromArray($data);
+    }
+
+    /**
+     * Второй канал банкротства — событийная лента «Коммерсанта».
+     */
+    public function bankruptcyKommersant(string $number, RegistrationNumberType $type = RegistrationNumberType::Tax): ?BankruptcyNotifications
+    {
+        $data = $this->section(SectionKey::BankruptcyKommersant, Endpoint::NotificationsBankruptcyKommersant, $number, $type, [
+            'notificationTypes' => null,
+            'limit' => 500,
+        ]);
+
+        return $data === null ? null : BankruptcyNotifications::fromArray($data);
     }
 
     /**

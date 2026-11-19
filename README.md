@@ -117,6 +117,7 @@ php artisan globas:fixtures --inn=7700000000 --out=tests/Fixtures
     <livewire:globas.suspended-accounts :inn="$inn" />
     <livewire:globas.licenses :inn="$inn" />
     <livewire:globas.tax-regime :inn="$inn" />
+    <livewire:globas.bankruptcy :inn="$inn" />
 </x-globas::board>
 ```
 
@@ -132,6 +133,12 @@ php artisan globas:fixtures --inn=7700000000 --out=tests/Fixtures
   только строка режима: берётся срез `specialTaxRegimeList` с максимальной
   `dataDate`, имена склеиваются через « + », дата показывается рядом. Отсутствие
   спецрежима — «ОСНО (по данным ФНС)»: отдельного признака в ответе нет.
+- `globas.bankruptcy` — `CompanyInformation/NotificationsBankruptcy`. Запрос всегда
+  ограничен `sideGroups: ["Debtor"]`: без этого API отдаёт сообщения, где компания
+  кредитор или участник торгов. Второй канал — «Коммерсантъ»
+  (`NotificationsBankruptcyKommersant`, `notificationTypes: null` — все события) —
+  отдельная вкладка, грузится по действию пользователя и кэшируется отдельной
+  секцией. Ни суда, ни номера дела, ни ссылки в ответе нет.
 
 ## Заказы и прогрев
 

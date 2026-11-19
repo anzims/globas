@@ -37,6 +37,10 @@
   `specialTaxRegimeList` по максимальной `dataDate` (УСН + ПСН, дата), отсутствие
   ключа — ОСНО; блок `globas.tax-regime`. Остальные ряды ФНС сохранены в DTO,
   отдельный блок по годам — позже.
+- Банкротство: `CompanyInformation/NotificationsBankruptcy` с обязательным
+  `sideGroups: ["Debtor"]`; второй канал — `NotificationsBankruptcyKommersant`
+  (`notificationTypes: null` — все события) отдельной вкладкой того же блока
+  `globas.bankruptcy`. Статистика `…BankruptcyStatistics` пока не используется.
 
 - Правило плашки «Информация о распределении полномочий отсутствует в ЕГРЮЛ» уточняется
   у Credinform: отдельного признака в API нет, сейчас работает эвристика по пустой

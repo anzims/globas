@@ -162,6 +162,7 @@ return [
             'sro' => true,
             'licenses' => true,
             'tax_regime' => true,
+            'bankruptcy' => true,
             'recommended_lists' => true,
             'lizing' => true,
             'criteria_report' => true,
