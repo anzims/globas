@@ -19,6 +19,7 @@ use Anzims\Globas\Data\Employees;
 use Anzims\Globas\Data\Founders;
 use Anzims\Globas\Data\Leasing;
 use Anzims\Globas\Data\LeasingFullText;
+use Anzims\Globas\Data\Licenses;
 use Anzims\Globas\Data\Management;
 use Anzims\Globas\Data\ManagementArchive;
 use Anzims\Globas\Data\OrderInfo;
@@ -212,6 +213,16 @@ final class GlobasManager
     }
 
     /**
+     * Лицензии: по умолчанию API отдаёт только действующие.
+     */
+    public function licenses(string $number, RegistrationNumberType $type = RegistrationNumberType::Tax): ?Licenses
+    {
+        $data = $this->section(SectionKey::Licenses, Endpoint::Licenses, $number, $type, ['limit' => 500]);
+
+        return $data === null ? null : Licenses::fromArray($data);
+    }
+
+    /**
      * Служебная секция подписки: читается из кэша, без companyId.
      *
      * `GetInfo` расходует остаток объектов подписки, поэтому живой запрос —
@@ -401,6 +412,7 @@ final class GlobasManager
     }
 
     /**
+     * @param  array<string, mixed>  $body
      * @return array<string, mixed>|null
      */
     private function section(
@@ -408,6 +420,7 @@ final class GlobasManager
         Endpoint $endpoint,
         string $number,
         RegistrationNumberType $type,
+        array $body = [],
     ): ?array {
         $lookup = $this->resolver->resolve($number, $type);
 
@@ -419,6 +432,7 @@ final class GlobasManager
             section: $section,
             endpoint: $endpoint,
             companyId: $lookup->company->companyId,
+            body: $body,
         ));
     }
 }

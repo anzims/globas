@@ -115,8 +115,18 @@ php artisan globas:fixtures --inn=7700000000 --out=tests/Fixtures
     <livewire:globas.lizing :inn="$inn" />
     <livewire:globas.criteria-report :inn="$inn" />
     <livewire:globas.suspended-accounts :inn="$inn" />
+    <livewire:globas.licenses :inn="$inn" />
 </x-globas::board>
 ```
+
+## Блоки приоритета 1
+
+Блоки карточки контрагента, у каждого — компактный и карточный вид:
+
+- `globas.licenses` — `CompanyInformation/Licenses`. По умолчанию API отдаёт только
+  действующие лицензии; запрос идёт с `limit: 500`. У бессрочных лицензий нет
+  ключа `endDate`, `licenseAreaList` и `issuingAuthority` могут отсутствовать.
+  Нет ключа `data` — состояние «данных нет», пустой `licenseList` — «лицензий нет».
 
 ## Заказы и прогрев
 

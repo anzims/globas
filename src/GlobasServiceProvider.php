@@ -30,6 +30,7 @@ use Anzims\Globas\Livewire\EmployeesBlock;
 use Anzims\Globas\Livewire\EnforcementBlock;
 use Anzims\Globas\Livewire\FoundersBlock;
 use Anzims\Globas\Livewire\LeasingBlock;
+use Anzims\Globas\Livewire\LicensesBlock;
 use Anzims\Globas\Livewire\ManagementBlock;
 use Anzims\Globas\Livewire\OrdersBlock;
 use Anzims\Globas\Livewire\RecommendedListsBlock;
@@ -88,6 +89,7 @@ final class GlobasServiceProvider extends ServiceProvider
         'globas.criteria-report' => CriteriaReportBlock::class,
         'globas.suspended-accounts' => SuspendedAccountsBlock::class,
         'globas.sro' => SroBlock::class,
+        'globas.licenses' => LicensesBlock::class,
         // Служебные блоки: состояние учётной записи, а не карточка компании.
         'globas.subscription' => SubscriptionBlock::class,
         'globas.tariff-period' => TariffPeriodBlock::class,

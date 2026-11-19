@@ -31,6 +31,7 @@ enum Endpoint: string
     case DecisionsAboutSuspendedBankAccounts = 'api/CompanyInformation/DecisionsAboutSuspendedBankAccounts';
     case EnforcementProceedings = 'api/CompanyInformation/EnforcementProceedings';
     case Sro = 'api/CompanyInformation/SRO';
+    case Licenses = 'api/CompanyInformation/Licenses';
 
     case CriteriaReport = 'api/Report/CriteriaReport/GetData';
 

@@ -29,6 +29,7 @@ enum SectionKey: string
     case Orders = 'orders';
     case EnforcementProceedings = 'enforcement_proceedings';
     case Sro = 'sro';
+    case Licenses = 'licenses';
 
     /**
      * Ключ TTL в `config('globas.cache.ttl')`.

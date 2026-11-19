@@ -160,6 +160,7 @@ return [
             'arbitrage' => true,
             'enforcement' => true,
             'sro' => true,
+            'licenses' => true,
             'recommended_lists' => true,
             'lizing' => true,
             'criteria_report' => true,
