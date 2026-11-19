@@ -163,6 +163,7 @@ return [
             'licenses' => true,
             'tax_regime' => true,
             'bankruptcy' => true,
+            'affiliated' => true,
             'recommended_lists' => true,
             'lizing' => true,
             'criteria_report' => true,

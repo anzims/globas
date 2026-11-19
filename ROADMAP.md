@@ -41,6 +41,9 @@
   `sideGroups: ["Debtor"]`; второй канал — `NotificationsBankruptcyKommersant`
   (`notificationTypes: null` — все события) отдельной вкладкой того же блока
   `globas.bankruptcy`. Статистика `…BankruptcyStatistics` пока не используется.
+- Аффилированные: `CompanyInformation/AffiliatedCompanies` с явным
+  `affiliationTypes` (без него 200 и пусто), пять групп карточек и причин связи,
+  без пагинации; блок `globas.affiliated` — сводка и первые 10 записей группы.
 
 - Правило плашки «Информация о распределении полномочий отсутствует в ЕГРЮЛ» уточняется
   у Credinform: отдельного признака в API нет, сейчас работает эвристика по пустой

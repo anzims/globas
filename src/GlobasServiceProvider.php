@@ -21,6 +21,7 @@ use Anzims\Globas\Contracts\LegalFormProvider;
 use Anzims\Globas\Contracts\LinkResolver;
 use Anzims\Globas\Livewire\ActivitiesBlock;
 use Anzims\Globas\Livewire\AddressesBlock;
+use Anzims\Globas\Livewire\AffiliatedCompaniesBlock;
 use Anzims\Globas\Livewire\ArbitrageBlock;
 use Anzims\Globas\Livewire\BalanceBlock;
 use Anzims\Globas\Livewire\BankruptcyBlock;
@@ -94,6 +95,7 @@ final class GlobasServiceProvider extends ServiceProvider
         'globas.licenses' => LicensesBlock::class,
         'globas.tax-regime' => TaxRegimeBlock::class,
         'globas.bankruptcy' => BankruptcyBlock::class,
+        'globas.affiliated' => AffiliatedCompaniesBlock::class,
         // Служебные блоки: состояние учётной записи, а не карточка компании.
         'globas.subscription' => SubscriptionBlock::class,
         'globas.tariff-period' => TariffPeriodBlock::class,

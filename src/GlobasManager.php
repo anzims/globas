@@ -8,6 +8,7 @@ use Anzims\Globas\Cache\SectionCache;
 use Anzims\Globas\Contracts\GlobasClient;
 use Anzims\Globas\Data\Activities;
 use Anzims\Globas\Data\Addresses;
+use Anzims\Globas\Data\AffiliatedCompanies;
 use Anzims\Globas\Data\Arbitrage;
 use Anzims\Globas\Data\ArrestsOrderResult;
 use Anzims\Globas\Data\BalanceSheets;
@@ -258,6 +259,18 @@ final class GlobasManager
         ]);
 
         return $data === null ? null : BankruptcyNotifications::fromArray($data);
+    }
+
+    /**
+     * Аффилированные компании: тип связи передаётся явно, иначе ответ пуст.
+     */
+    public function affiliatedCompanies(string $number, RegistrationNumberType $type = RegistrationNumberType::Tax): ?AffiliatedCompanies
+    {
+        $data = $this->section(SectionKey::AffiliatedCompanies, Endpoint::AffiliatedCompanies, $number, $type, [
+            'affiliationTypes' => AffiliatedCompanies::AFFILIATION_TYPES,
+        ]);
+
+        return $data === null ? null : AffiliatedCompanies::fromArray($data);
     }
 
     /**

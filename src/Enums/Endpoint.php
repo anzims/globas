@@ -35,6 +35,7 @@ enum Endpoint: string
     case FederalTaxServiceOpenData = 'api/CompanyInformation/FederalTaxServiceOpenData';
     case NotificationsBankruptcy = 'api/CompanyInformation/NotificationsBankruptcy';
     case NotificationsBankruptcyKommersant = 'api/CompanyInformation/NotificationsBankruptcyKommersant';
+    case AffiliatedCompanies = 'api/CompanyInformation/AffiliatedCompanies';
 
     case CriteriaReport = 'api/Report/CriteriaReport/GetData';
 

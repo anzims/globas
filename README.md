@@ -118,6 +118,7 @@ php artisan globas:fixtures --inn=7700000000 --out=tests/Fixtures
     <livewire:globas.licenses :inn="$inn" />
     <livewire:globas.tax-regime :inn="$inn" />
     <livewire:globas.bankruptcy :inn="$inn" />
+    <livewire:globas.affiliated :inn="$inn" />
 </x-globas::board>
 ```
 
@@ -139,6 +140,10 @@ php artisan globas:fixtures --inn=7700000000 --out=tests/Fixtures
   (`NotificationsBankruptcyKommersant`, `notificationTypes: null` — все события) —
   отдельная вкладка, грузится по действию пользователя и кэшируется отдельной
   секцией. Ни суда, ни номера дела, ни ссылки в ответе нет.
+- `globas.affiliated` — `CompanyInformation/AffiliatedCompanies`. `affiliationTypes`
+  передаётся всегда: `null` возвращает 200 и пустоту. Пагинации нет, ответ доходит
+  до 1,8 МБ, поэтому блок показывает сводку и первые 10 записей каждой группы,
+  а нулевую и пустую долю (`contributionPercent`) не выводит.
 
 ## Заказы и прогрев
 
