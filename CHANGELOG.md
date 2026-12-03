@@ -1,8 +1,42 @@
 # Changelog
 
 Формат — [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/), версии по SemVer.
+Сырой код до первого релиза — трёхчастная нумерация `0.0.X`; в записях приложения
+версия пишется как `v0.0.X`.
 
-## 0.1.0
+## 0.0.4
+
+Прямые эндпоинты исполнительных производств и СРО, блок «Руководитель».
+
+- `CompanyInformation/EnforcementProceedings` и `CompanyInformation/SRO`: блоки
+  `globas.enforcement` и `globas.sro` ходят в свои эндпоинты, а не в
+  `CompanySection/GetCompaniesSections`; ответ разбирают DTO
+  `EnforcementProceedings` и `SroParticipations`.
+- Блок «Руководитель»: правило ИП, архив Credinform (`ManagementArchive`,
+  `ManagementArchiveRows`), действующий и архивные руководители в обоих видах.
+
+## 0.0.3
+
+Служебная страница аккаунта в пакете.
+
+- Компонент `globas.service-page`: карточки «Состояние» и «Токен», блоки
+  подписки, тарифного периода и заказов; layout задаётся
+  `config('globas.service_page.layout')`.
+- Приложение: маршрут `globas.service` ведёт на класс пакета, каталог
+  страницы из `resources/views/pages/` удалён.
+
+## 0.0.2
+
+Блоки приоритета 1.
+
+- `globas.licenses` — `CompanyInformation/Licenses` (первые записи, счётчики).
+- `globas.tax-regime` — `CompanyInformation/FederalTaxServiceOpenData`.
+- `globas.bankruptcy` — `CompanyInformation/NotificationsBankruptcy` и
+  `NotificationsBankruptcyKommersant` (два канала, сводка по годам).
+- `globas.affiliated` — `CompanyInformation/AffiliatedCompanies` (группы, причины).
+- У каждого блока — свой DTO, секция кэша и оба вида (компактный и карточный).
+
+## 0.0.1
 
 Каркас пакета и слой данных.
 
