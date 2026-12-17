@@ -6,7 +6,7 @@
                     <p class="text-xs text-gray-400">{{ $address->addressType }}</p>
                 @endif
 
-                <p @class(['text-gray-800' => ! $address->isFalse()])>{{ $address->line() }}@if ($address->updateLine()) <span class="text-xs text-gray-400">{{ $address->updateLine() }}</span>@endif</p>
+                <p @class(['text-gray-800' => ! $address->isFalse()])>{{ $address->line() }}@if ($address->updateLine()) <span class="text-xs text-gray-400">{{ $address->updateLine() }}</span>@endif<x-globas::addresses.map-link :address="$address" /></p>
 
                 @if ($address->falseLine())
                     <p class="text-xs">{{ $address->falseLine() }}</p>

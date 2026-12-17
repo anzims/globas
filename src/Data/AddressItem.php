@@ -54,6 +54,18 @@ final readonly class AddressItem
     }
 
     /**
+     * Ссылка на поиск Яндекс.Карт по текстовому адресу. Координат в ответе
+     * AddressesByCredinform нет (только кладр/коды регионов), поэтому ищем
+     * по строке адреса.
+     */
+    public function mapUrl(): ?string
+    {
+        $line = $this->line();
+
+        return $line === '' ? null : 'https://yandex.ru/maps/?text='.rawurlencode($line);
+    }
+
+    /**
      * Части адреса по порядку, пустые опущены.
      *
      * @return list<string>

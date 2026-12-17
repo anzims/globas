@@ -44,6 +44,21 @@ function addressRow(array $overrides = []): array
     ], $overrides);
 }
 
+/**
+ * Ссылки из HTML: href и содержимое тега.
+ *
+ * @return list<array{href: string, inner: string}>
+ */
+function mapLinks(string $html): array
+{
+    preg_match_all('/<a\b[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/s', $html, $matches, PREG_SET_ORDER);
+
+    return array_map(
+        static fn (array $match): array => ['href' => html_entity_decode($match[1]), 'inner' => $match[2]],
+        $matches,
+    );
+}
+
 it('мапит адреса из фикстуры: тип, части строки и дата', function () {
     $section = Addresses::fromArray(addressesFixture());
 
@@ -131,6 +146,50 @@ it('карточный вид не теряет признаки', function () {
         ->and($html)->toContain('ГРН 1234567890123')
         ->and($html)->toContain('15.02.2023')
         ->and($html)->toContain('<p class="text-gray-800">454000, Челябинская область, г. Челябинск, ул. Примерная, д. 1');
+});
+
+it('строит ссылку на Яндекс.Карты по текстовому адресу', function () {
+    $item = AddressItem::fromArray(addressRow());
+
+    expect($item->mapUrl())
+        ->toBe('https://yandex.ru/maps/?text='.rawurlencode('454000, Челябинская область, г. Челябинск, ул. Примерная, д. 1'));
+});
+
+it('без адреса ссылка не строится', function () {
+    expect(AddressItem::fromArray([])->mapUrl())->toBeNull();
+});
+
+it('иконка после адреса ведёт на Яндекс.Карты в обоих видах', function (string $variant) {
+    $section = Addresses::fromArray(addressesFixture());
+
+    $html = Blade::render('<x-globas::addresses :section="$section" variant="'.$variant.'" />', ['section' => $section]);
+
+    $links = mapLinks($html);
+
+    expect($links)->toHaveCount(2)
+        ->and(array_column($links, 'href'))->toBe([
+            'https://yandex.ru/maps/?text='.rawurlencode('454000, Челябинская область, г. Челябинск, ул. Примерная, д. 1'),
+            'https://yandex.ru/maps/?text='.rawurlencode('455000, Челябинская область, г. Магнитогорск, пр-т Примерный, д. 2'),
+        ]);
+
+    foreach ($links as $link) {
+        // Ссылка — только иконка; сам текст адреса в неё не входит.
+        expect(trim(strip_tags($link['inner'])))->toBe('')
+            ->and($link['inner'])->toContain('<svg')
+            ->and($link['inner'])->toContain('aria-hidden="true"');
+    }
+
+    expect($html)->toContain('target="_blank"')
+        ->and($html)->toContain('rel="noopener noreferrer"')
+        ->and($html)->toContain('aria-label="Открыть на Яндекс.Картах"');
+})->with(['compact', 'cards']);
+
+it('без адреса иконка-ссылка не выводится', function () {
+    $section = new Addresses([AddressItem::fromArray([])]);
+
+    $html = Blade::render('<x-globas::addresses :section="$section" variant="compact" />', ['section' => $section]);
+
+    expect(mapLinks($html))->toBe([]);
 });
 
 it('пустой ответ в компактном виде даёт «нет данных»', function () {
